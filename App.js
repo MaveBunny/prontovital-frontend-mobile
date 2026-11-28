@@ -3,12 +3,10 @@ import {
   ActivityIndicator,
   BackHandler,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import AppHeader from "./src/components/shared/AppHeader";
 import AdminAgendamentosScreen from "./src/features/admin/screens/AdminAgendamentosScreen";
 import AdminVisaoGeralScreen from "./src/features/admin/screens/AdminVisaoGeralScreen";
 import AuthScreen from "./src/features/auth/screens/AuthScreen";
@@ -17,24 +15,11 @@ import ProfissionaisScreen from "./src/features/auth/screens/ConsultarProfission
 import AgendamentosScreen from "./src/screens/AgendamentosScreen";
 import ClinicasScreen from "./src/screens/ClinicasScreen";
 import ChatbotScreen from "./src/screens/ChatbotScreen";
+import HistoricoTriagensScreen from "./src/screens/HistoricoTriagensScreen";
 import HomeScreen from "./src/screens/HomeScreen";
 import PerfilScreen from "./src/screens/PerfilScreen";
 import { AuthProvider, useAuth } from "./src/shared/context/AuthContext";
 import { colors } from "./src/shared/theme/colors";
-
-function TelaEmConstrucao({ titulo, telaAtiva, navegarPara }) {
-  return (
-    <View style={styles.container}>
-      <AppHeader telaAtiva={telaAtiva} onNavigate={navegarPara} />
-      <View style={styles.placeholderContainer}>
-        <Text style={styles.placeholderTitle}>{titulo}</Text>
-        <Text style={styles.placeholderSubtitle}>
-          Esta tela será integrada nas próximas tasks.
-        </Text>
-      </View>
-    </View>
-  );
-}
 
 function RootNavigator() {
   const { autenticado, inicializando, usuario, logout } = useAuth();
@@ -176,13 +161,7 @@ function RootNavigator() {
         return <ChatbotScreen navigation={navigation} />;
 
       case "HistoricoTriagens":
-        return (
-          <TelaEmConstrucao
-            titulo="Histórico de Triagens"
-            telaAtiva="HistoricoTriagens"
-            navegarPara={navegarPara}
-          />
-        );
+        return <HistoricoTriagensScreen navigation={navigation} />;
 
       case "Perfil":
         return <PerfilScreen navigation={navigation} />;
@@ -227,22 +206,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brandDark,
     alignItems: "center",
     justifyContent: "center",
-  },
-  placeholderContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  placeholderTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: colors.textPrimary,
-    marginBottom: 8,
-  },
-  placeholderSubtitle: {
-    fontSize: 14,
-    color: colors.textMuted,
-    textAlign: "center",
   },
 });

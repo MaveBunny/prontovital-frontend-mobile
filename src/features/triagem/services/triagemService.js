@@ -1,16 +1,32 @@
 import api from "../../../lib/api";
 
+export async function listarTriagensPaciente() {
+  const { data } = await api.get("/triagens");
+
+  if (!Array.isArray(data)) {
+    throw new Error("Não foi possível carregar o histórico de pré-triagens.");
+  }
+
+  return data;
+}
+
+export async function carregarTriagemDetalhada(idTriagem) {
+  const { data } = await api.get(`/triagens/${idTriagem}`);
+
+  if (!data?.id_triagem) {
+    throw new Error("A API não retornou os detalhes da pré-triagem.");
+  }
+
+  return data;
+}
+
 export async function criarTriagem() {
   const { data } = await api.post("/triagens");
   return data;
 }
 
 export async function carregarTriagemAtiva() {
-  const { data: triagens } = await api.get("/triagens");
-
-  if (!Array.isArray(triagens)) {
-    throw new Error("Não foi possível carregar o histórico de pré-triagens.");
-  }
+  const triagens = await listarTriagensPaciente();
 
   const triagemAtiva = triagens
     .filter(
