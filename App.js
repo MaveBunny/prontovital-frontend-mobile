@@ -16,6 +16,7 @@ import ClinicaPortalScreen from "./src/features/clinica/screens/ClinicaPortalScr
 import ProfissionaisScreen from "./src/features/auth/screens/ConsultarProfissionaisScreen";
 import AgendamentosScreen from "./src/screens/AgendamentosScreen";
 import ClinicasScreen from "./src/screens/ClinicasScreen";
+import ChatbotScreen from "./src/screens/ChatbotScreen";
 import HomeScreen from "./src/screens/HomeScreen";
 import PerfilScreen from "./src/screens/PerfilScreen";
 import { AuthProvider, useAuth } from "./src/shared/context/AuthContext";
@@ -170,6 +171,9 @@ function RootNavigator() {
 
       case "Agendamentos":
         return <AgendamentosScreen navigation={navigation} />;
+
+      case "Chatbot":
+        return <ChatbotScreen navigation={navigation} />;
 
       case "HistoricoTriagens":
         return (
