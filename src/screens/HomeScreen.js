@@ -13,6 +13,11 @@ import { colors } from "../shared/theme/colors";
 
 const QUICK_ACTIONS = [
   {
+    key: "Chatbot",
+    label: "Pré-triagem com IA",
+    icon: "chatbubbles-outline",
+  },
+  {
     key: "Clinicas",
     label: "Clínicas",
     icon: "home-outline",

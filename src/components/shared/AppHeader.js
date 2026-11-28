@@ -30,6 +30,12 @@ const MENU_ITEMS = [
     pacienteOnly: true,
   },
   {
+    key: "Chatbot",
+    label: "Pré-triagem com IA",
+    icon: "chatbubbles-outline",
+    pacienteOnly: true,
+  },
+  {
     key: "HistoricoTriagens",
     label: "Histórico de Triagens",
     icon: "list-outline",
