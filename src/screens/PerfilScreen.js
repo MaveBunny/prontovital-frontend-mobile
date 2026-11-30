@@ -125,7 +125,6 @@ export default function PerfilScreen({ navigation }) {
 
     setSalvando(true);
     try {
-      // Envia apenas os campos permitidos pela rota PATCH /usuarios/perfil
       const payload = {
         nome: form.nome.trim(),
         email: form.email.trim(),
@@ -133,10 +132,21 @@ export default function PerfilScreen({ navigation }) {
         endereco: form.endereco.trim(),
         cidade: form.cidade.trim(),
         estado: form.estado.trim().toUpperCase(),
+        paciente: {
+          observacoes: form.observacoes?.trim() || "",
+        },
       };
 
       await atualizarPerfilUsuario(payload);
-      await atualizarUsuarioLocal(payload);
+      await atualizarUsuarioLocal({
+        nome: payload.nome,
+        email: payload.email,
+        telefone: payload.telefone,
+        endereco: payload.endereco,
+        cidade: payload.cidade,
+        estado: payload.estado,
+        observacoes: payload.paciente.observacoes,
+      });
       await carregarDadosPerfil();
 
       setModoEdicao(false);
@@ -286,7 +296,7 @@ export default function PerfilScreen({ navigation }) {
               </View>
             </View>
 
-            {/* Card Dados de Paciente (Somente leitura) */}
+            {/* Card Dados de Paciente */}
             <View style={styles.card}>
               <Text style={styles.sectionLabel}>DADOS DE PACIENTE</Text>
 
@@ -315,11 +325,13 @@ export default function PerfilScreen({ navigation }) {
               <TextInput
                 style={[
                   styles.input,
-                  styles.inputDisabled,
-                  { marginBottom: 0 },
+                  { marginBottom: 0, minHeight: 84, textAlignVertical: "top" },
                 ]}
-                value={form.observacoes || "Nenhuma observação"}
-                editable={false}
+                value={form.observacoes}
+                onChangeText={(t) => setForm((p) => ({ ...p, observacoes: t }))}
+                placeholder="Ex: Alergia a dipirona, hipertensão..."
+                placeholderTextColor={colors.textPlaceholder}
+                multiline
               />
             </View>
 
