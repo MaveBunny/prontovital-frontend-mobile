@@ -6,7 +6,10 @@ import {
   View,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import {
+  SafeAreaProvider,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import AdminAgendamentosScreen from "./src/features/admin/screens/AdminAgendamentosScreen";
 import AdminVisaoGeralScreen from "./src/features/admin/screens/AdminVisaoGeralScreen";
 import AuthScreen from "./src/features/auth/screens/AuthScreen";
@@ -24,6 +27,7 @@ import { colors } from "./src/shared/theme/colors";
 
 function RootNavigator() {
   const { autenticado, inicializando, usuario, logout } = useAuth();
+  const insets = useSafeAreaInsets();
   const [telaAtiva, setTelaAtiva] = useState("Inicio");
   const [parametrosRota, setParametrosRota] = useState({});
   const perfil = String(usuario?.perfil || usuario?.tipo || "")
@@ -216,7 +220,14 @@ function RootNavigator() {
   };
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        telaAtiva !== "Chatbot" && {
+          paddingBottom: Math.max(insets.bottom, 12),
+        },
+      ]}
+    >
       <StatusBar style="dark" backgroundColor="#FFFFFF" />
       {renderizarTela()}
     </View>

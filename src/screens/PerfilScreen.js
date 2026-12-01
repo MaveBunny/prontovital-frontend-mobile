@@ -365,7 +365,7 @@ export default function PerfilScreen({ navigation }) {
               </View>
 
               <View style={styles.profileNameBlock}>
-                <Text style={styles.profileName} numberOfLines={1}>
+                <Text style={styles.profileName}>
                   {perfil.nome || "Usuário"}
                 </Text>
                 <Text style={styles.profileRole}>Paciente</Text>
@@ -535,8 +535,10 @@ const styles = StyleSheet.create({
   },
   profileNameBlock: {
     flex: 1,
+    minWidth: 0,
   },
   profileName: {
+    flexShrink: 1,
     fontSize: 18,
     fontWeight: "700",
     color: colors.textPrimary,

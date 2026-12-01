@@ -155,11 +155,18 @@ export default function HistoricoTriagensScreen({ navigation }) {
 
     try {
       const resultado = await listarTriagensPaciente();
-      const ordenadas = [...resultado].sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() ||
-          Number(b.id_triagem) - Number(a.id_triagem),
-      );
+      const ordenadas = resultado
+        .filter(
+          (triagem) =>
+            ["concluida", "finalizada", "cancelada"].includes(
+              String(triagem.status || "").trim().toLowerCase(),
+            ),
+        )
+        .sort(
+          (a, b) =>
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() ||
+            Number(b.id_triagem) - Number(a.id_triagem),
+        );
       setTriagens(ordenadas);
     } catch (error) {
       setErro(obterMensagemErro(error));
