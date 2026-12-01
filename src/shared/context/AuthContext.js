@@ -5,6 +5,7 @@ import React, {
   useEffect,
   useState,
 } from "react";
+import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { setOnUnauthorized } from "../../lib/api";
 import {
@@ -39,7 +40,9 @@ export function AuthProvider({ children }) {
         if (sessao.token && sessao.usuario) {
           setUsuario(sessao.usuario);
           setAutenticado(true);
-          registrarPushNotification();
+          if (Platform.OS !== "web") {
+            registrarPushNotification();
+          }
         }
       })
       .finally(() => setInicializando(false));
@@ -51,7 +54,9 @@ export function AuthProvider({ children }) {
       const data = await loginService(credentials);
       setUsuario(data.usuario);
       setAutenticado(true);
-      registrarPushNotification();
+      if (Platform.OS !== "web") {
+        registrarPushNotification();
+      }
       return data;
     } finally {
       setCarregando(false);
