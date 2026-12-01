@@ -7,13 +7,16 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import AppHeader from "../../../components/shared/AppHeader";
+import { atualizarPerfilUsuario } from "../../../lib/pacientesApi";
 import { useAuth } from "../../../shared/context/AuthContext";
 import { colors } from "../../../shared/theme/colors";
+import { limparDigitos, mascaraTelefone } from "../../../shared/utils/masks";
 import {
   buscarClinica,
   cancelarAgendamentoClinica,
@@ -81,17 +84,6 @@ function formatarData(valor, opcoes = {}) {
 
 function formatarHora(valor) {
   return valor ? String(valor).slice(0, 5) : "--:--";
-}
-
-function formatarTelefone(valor) {
-  const digitos = String(valor || "").replace(/\D/g, "");
-  if (digitos.length === 11) {
-    return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
-  }
-  if (digitos.length === 10) {
-    return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
-  }
-  return valor || "Não informado";
 }
 
 function statusAgendamento(status) {
@@ -744,28 +736,52 @@ function Disponibilidade({ medicos }) {
   );
 }
 
-function LinhaPerfilClinica({ icone, titulo, valor }) {
+function CampoPerfilClinica({
+  label,
+  value,
+  editable,
+  onChangeText,
+  placeholder,
+  keyboardType,
+  autoCapitalize,
+  maxLength,
+}) {
   return (
-    <View style={styles.clinicProfileRow}>
-      <View style={styles.clinicProfileRowIcon}>
-        <Ionicons name={icone} size={22} color={colors.textPlaceholder} />
-      </View>
-      <View style={styles.clinicProfileRowContent}>
-        <Text style={styles.clinicProfileRowLabel}>{titulo.toUpperCase()}</Text>
-        <Text style={styles.clinicProfileRowValue}>{valor || "Não informado"}</Text>
-      </View>
+    <View style={styles.clinicProfileField}>
+      <Text style={styles.clinicProfileFieldLabel}>{label}</Text>
+      {editable ? (
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textPlaceholder}
+          keyboardType={keyboardType}
+          autoCapitalize={autoCapitalize}
+          maxLength={maxLength}
+          style={styles.clinicProfileInput}
+        />
+      ) : (
+        <Text style={styles.clinicProfileFieldValue}>
+          {value || "Não informado"}
+        </Text>
+      )}
     </View>
   );
 }
 
-function PerfilClinica({ clinica }) {
+function PerfilClinica({
+  clinica,
+  erroPerfil,
+  sucessoPerfil,
+  editandoPerfil,
+  formPerfil,
+  setFormPerfil,
+  salvandoPerfil,
+  onEditar,
+  onSalvar,
+  onCancelar,
+}) {
   const usuarioClinica = clinica?.User || {};
-  const localidade = [usuarioClinica.cidade, usuarioClinica.estado]
-    .filter(Boolean)
-    .join(" / ");
-  const endereco = [usuarioClinica.endereco, localidade]
-    .filter(Boolean)
-    .join(", ");
 
   return (
     <>
@@ -773,10 +789,20 @@ function PerfilClinica({ clinica }) {
         <Text style={styles.pageTitle}>Perfil da Clínica</Text>
         <Text style={styles.pageSubtitle}>Informações cadastrais da clínica.</Text>
       </View>
-      <View style={styles.clinicProfileCard}>
+      {erroPerfil ? (
+        <View style={styles.errorBox}>
+          <Text style={styles.errorText}>{erroPerfil}</Text>
+        </View>
+      ) : null}
+      {sucessoPerfil ? (
+        <View style={styles.successBox}>
+          <Text style={styles.successText}>{sucessoPerfil}</Text>
+        </View>
+      ) : null}
+      <View style={styles.clinicIdentityCard}>
         <View style={styles.clinicProfileHero}>
           <View style={styles.clinicProfileLogo}>
-            <Ionicons name="home-outline" size={40} color="#159B87" />
+            <Ionicons name="home-outline" size={32} color="#159B87" />
           </View>
           <View style={styles.clinicProfileIdentity}>
             <Text style={styles.clinicProfileName}>
@@ -789,33 +815,143 @@ function PerfilClinica({ clinica }) {
           </View>
         </View>
         <View style={styles.clinicProfileDivider} />
-        <LinhaPerfilClinica
-          icone="location-outline"
-          titulo="Endereço"
-          valor={endereco}
+      </View>
+
+      <View style={styles.clinicProfileCard}>
+        <View style={styles.clinicProfileSectionHeading}>
+          <Text style={styles.clinicProfileSectionLabel}>DADOS DE CONTATO</Text>
+          {!editandoPerfil ? (
+            <TouchableOpacity
+              style={styles.clinicEditButton}
+              onPress={onEditar}
+              accessibilityRole="button"
+              activeOpacity={0.8}
+            >
+              <Ionicons name="pencil" size={14} color="#FFFFFF" />
+              <Text style={styles.clinicEditButtonText}>Editar perfil</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+        <CampoPerfilClinica
+          label="Bairro"
+          value={clinica?.bairro}
+          editable={false}
         />
-        <LinhaPerfilClinica
-          icone="navigate-outline"
-          titulo="Bairro"
-          valor={clinica?.bairro}
+        <CampoPerfilClinica
+          label="Nome da clínica"
+          value={
+            editandoPerfil
+              ? formPerfil.nome
+              : usuarioClinica.nome || clinica?.nome
+          }
+          editable={editandoPerfil}
+          placeholder="Nome da clínica"
+          autoCapitalize="words"
+          onChangeText={(nome) =>
+            setFormPerfil((atual) => ({ ...atual, nome }))
+          }
         />
-        <LinhaPerfilClinica
-          icone="call-outline"
-          titulo="Telefone"
-          valor={formatarTelefone(usuarioClinica.telefone)}
+        <CampoPerfilClinica
+          label="E-mail"
+          value={editandoPerfil ? formPerfil.email : usuarioClinica.email}
+          editable={editandoPerfil}
+          placeholder="clinica@email.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          onChangeText={(email) =>
+            setFormPerfil((atual) => ({ ...atual, email }))
+          }
         />
-        <LinhaPerfilClinica
-          icone="mail-outline"
-          titulo="E-mail"
-          valor={usuarioClinica.email}
+        <CampoPerfilClinica
+          label="Telefone"
+          value={
+            editandoPerfil
+              ? formPerfil.telefone
+              : usuarioClinica.telefone
+                ? mascaraTelefone(usuarioClinica.telefone)
+                : ""
+          }
+          editable={editandoPerfil}
+          placeholder="(00) 00000-0000"
+          keyboardType="phone-pad"
+          maxLength={15}
+          onChangeText={(telefone) =>
+            setFormPerfil((atual) => ({
+              ...atual,
+              telefone: mascaraTelefone(telefone),
+            }))
+          }
         />
+        <CampoPerfilClinica
+          label="Endereço"
+          value={editandoPerfil ? formPerfil.endereco : usuarioClinica.endereco}
+          editable={editandoPerfil}
+          placeholder="Rua e número"
+          autoCapitalize="words"
+          onChangeText={(endereco) =>
+            setFormPerfil((atual) => ({ ...atual, endereco }))
+          }
+        />
+        <View style={styles.clinicProfileTwoColumns}>
+          <View style={styles.clinicProfileCityColumn}>
+            <CampoPerfilClinica
+              label="Cidade"
+              value={editandoPerfil ? formPerfil.cidade : usuarioClinica.cidade}
+              editable={editandoPerfil}
+              placeholder="Cidade"
+              autoCapitalize="words"
+              onChangeText={(cidade) =>
+                setFormPerfil((atual) => ({ ...atual, cidade }))
+              }
+            />
+          </View>
+          <View style={styles.clinicProfileStateColumn}>
+            <CampoPerfilClinica
+              label="UF"
+              value={editandoPerfil ? formPerfil.estado : usuarioClinica.estado}
+              editable={editandoPerfil}
+              placeholder="UF"
+              autoCapitalize="characters"
+              maxLength={2}
+              onChangeText={(estado) =>
+                setFormPerfil((atual) => ({ ...atual, estado }))
+              }
+            />
+          </View>
+        </View>
+        {editandoPerfil ? (
+          <View style={styles.clinicProfileActions}>
+            <TouchableOpacity
+              style={[styles.clinicProfileActionButton, styles.clinicSaveButton]}
+              disabled={salvandoPerfil}
+              onPress={onSalvar}
+              accessibilityRole="button"
+            >
+              {salvandoPerfil ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Text style={styles.clinicSaveButtonText}>
+                  Salvar alterações
+                </Text>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.clinicProfileActionButton, styles.clinicCancelButton]}
+              disabled={salvandoPerfil}
+              onPress={onCancelar}
+              accessibilityRole="button"
+            >
+              <Text style={styles.clinicCancelButtonText}>Cancelar</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
       </View>
     </>
   );
 }
 
 export default function ClinicaPortalScreen({ telaAtiva, navigation }) {
-  const { usuario } = useAuth();
+  const { usuario, atualizarUsuarioLocal } = useAuth();
   const idClinica = usuario?.id_clinica;
   const [clinica, setClinica] = useState(null);
   const [medicos, setMedicos] = useState([]);
@@ -823,6 +959,18 @@ export default function ClinicaPortalScreen({ telaAtiva, navigation }) {
   const [carregando, setCarregando] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
   const [erro, setErro] = useState("");
+  const [editandoPerfil, setEditandoPerfil] = useState(false);
+  const [salvandoPerfil, setSalvandoPerfil] = useState(false);
+  const [erroPerfil, setErroPerfil] = useState("");
+  const [sucessoPerfil, setSucessoPerfil] = useState("");
+  const [formPerfil, setFormPerfil] = useState({
+    nome: "",
+    email: "",
+    telefone: "",
+    endereco: "",
+    cidade: "",
+    estado: "",
+  });
 
   const carregarDados = useCallback(async (refresh = false) => {
     if (!idClinica) {
@@ -853,6 +1001,66 @@ export default function ClinicaPortalScreen({ telaAtiva, navigation }) {
   useEffect(() => {
     carregarDados();
   }, [carregarDados]);
+
+  function abrirEdicaoPerfil() {
+    const usuarioClinica = clinica?.User || usuario || {};
+    setFormPerfil({
+      nome: usuarioClinica.nome || "",
+      email: usuarioClinica.email || "",
+      telefone: mascaraTelefone(usuarioClinica.telefone),
+      endereco: usuarioClinica.endereco || "",
+      cidade: usuarioClinica.cidade || "",
+      estado: usuarioClinica.estado || "",
+    });
+    setErroPerfil("");
+    setSucessoPerfil("");
+    setEditandoPerfil(true);
+  }
+
+  async function salvarPerfil() {
+    if (!formPerfil.nome.trim() || !formPerfil.email.trim()) {
+      setErroPerfil("Nome e e-mail são obrigatórios.");
+      return;
+    }
+
+    setSalvandoPerfil(true);
+    setErroPerfil("");
+    setSucessoPerfil("");
+    const payload = {
+      nome: formPerfil.nome.trim(),
+      email: formPerfil.email.trim(),
+      telefone: limparDigitos(formPerfil.telefone),
+      endereco: formPerfil.endereco.trim(),
+      cidade: formPerfil.cidade.trim(),
+      estado: formPerfil.estado.trim().toUpperCase(),
+    };
+
+    try {
+      await atualizarPerfilUsuario(payload);
+      await atualizarUsuarioLocal(payload);
+      setClinica((atual) =>
+        atual
+          ? {
+              ...atual,
+              User: { ...(atual.User || {}), ...payload },
+            }
+          : atual,
+      );
+      setEditandoPerfil(false);
+      setSucessoPerfil("Perfil atualizado com sucesso.");
+    } catch (error) {
+      setErroPerfil(
+        mensagemErro(error, "Não foi possível atualizar o perfil da clínica."),
+      );
+    } finally {
+      setSalvandoPerfil(false);
+    }
+  }
+
+  function cancelarEdicaoPerfil() {
+    setEditandoPerfil(false);
+    setErroPerfil("");
+  }
 
   function cancelarAgendamento(agendamento) {
     Alert.alert(
@@ -935,7 +1143,18 @@ export default function ClinicaPortalScreen({ telaAtiva, navigation }) {
               <Disponibilidade medicos={medicos} />
             ) : null}
             {tela === "ClinicaPerfil" ? (
-              <PerfilClinica clinica={clinica} />
+              <PerfilClinica
+                clinica={clinica}
+                erroPerfil={erroPerfil}
+                sucessoPerfil={sucessoPerfil}
+                editandoPerfil={editandoPerfil}
+                formPerfil={formPerfil}
+                setFormPerfil={setFormPerfil}
+                salvandoPerfil={salvandoPerfil}
+                onEditar={abrirEdicaoPerfil}
+                onSalvar={salvarPerfil}
+                onCancelar={cancelarEdicaoPerfil}
+              />
             ) : null}
           </>
         )}
@@ -1047,17 +1266,78 @@ const styles = StyleSheet.create({
   scheduleTime: { fontSize: 12, color: colors.textMuted, marginTop: 3 },
   disabledActions: { width: "100%", flexDirection: "row", justifyContent: "flex-end", gap: 14, paddingTop: 7 },
   disabledActionText: { color: colors.textPlaceholder, fontSize: 12, fontWeight: "600" },
-  clinicProfileCard: { backgroundColor: colors.surface, borderRadius: 22, borderWidth: 1, borderColor: colors.borderLight, padding: 22, marginTop: 24, elevation: 2 },
-  clinicProfileHero: { flexDirection: "row", alignItems: "center", gap: 17 },
-  clinicProfileLogo: { width: 76, height: 76, flexShrink: 0, borderRadius: 20, backgroundColor: "#E8FAF7", alignItems: "center", justifyContent: "center" },
+  clinicIdentityCard: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.borderLight, padding: 16, marginTop: 16, elevation: 1 },
+  clinicProfileCard: { backgroundColor: colors.surface, borderRadius: 22, borderWidth: 1, borderColor: colors.borderLight, padding: 22, marginTop: 16, elevation: 2 },
+  clinicProfileHero: { flexDirection: "row", alignItems: "center", gap: 12 },
+  clinicProfileLogo: { width: 58, height: 58, flexShrink: 0, borderRadius: 17, backgroundColor: "#E8FAF7", alignItems: "center", justifyContent: "center" },
   clinicProfileIdentity: { flex: 1 },
-  clinicProfileName: { color: colors.textPrimary, fontSize: 22, lineHeight: 28, fontWeight: "800" },
-  clinicProfileCnpjLabel: { color: colors.textMuted, fontSize: 15, marginTop: 10 },
-  clinicProfileCnpj: { color: colors.textMuted, fontSize: 16, lineHeight: 24, marginTop: 3 },
-  clinicProfileDivider: { height: 1, backgroundColor: colors.borderLight, marginVertical: 24 },
-  clinicProfileRow: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 22 },
-  clinicProfileRowIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#F8FAFC", alignItems: "center", justifyContent: "center" },
-  clinicProfileRowContent: { flex: 1 },
-  clinicProfileRowLabel: { color: colors.textPlaceholder, fontSize: 12, fontWeight: "800", letterSpacing: 0.8, marginBottom: 4 },
-  clinicProfileRowValue: { color: colors.textSecondary, fontSize: 16, lineHeight: 23, fontWeight: "700" },
+  clinicProfileName: { color: colors.textPrimary, fontSize: 20, lineHeight: 25, fontWeight: "800" },
+  clinicProfileCnpjLabel: { color: colors.textMuted, fontSize: 13, marginTop: 5 },
+  clinicProfileCnpj: { color: colors.textMuted, fontSize: 14, lineHeight: 20, marginTop: 2 },
+  clinicProfileDivider: { height: 1, backgroundColor: colors.borderLight, marginVertical: 14 },
+  clinicProfileSectionLabel: {
+    color: colors.textPlaceholder,
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+  },
+  clinicProfileSectionHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 16,
+  },
+  clinicEditButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.primary,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 10,
+    gap: 6,
+  },
+  clinicEditButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "600" },
+  clinicProfileField: { marginBottom: 14 },
+  clinicProfileFieldLabel: {
+    color: colors.textPrimary,
+    fontSize: 13,
+    fontWeight: "700",
+    marginBottom: 4,
+  },
+  clinicProfileFieldValue: { color: colors.textMuted, fontSize: 14 },
+  clinicProfileInput: {
+    minHeight: 46,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    color: colors.textPrimary,
+    fontSize: 14,
+  },
+  clinicProfileTwoColumns: { flexDirection: "row", gap: 12 },
+  clinicProfileCityColumn: { flex: 1 },
+  clinicProfileStateColumn: { width: 76 },
+  clinicProfileActions: { gap: 9, marginTop: 7 },
+  clinicProfileActionButton: {
+    minHeight: 45,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 14,
+  },
+  clinicSaveButton: { backgroundColor: colors.primary },
+  clinicSaveButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
+  clinicCancelButton: { borderWidth: 1, borderColor: colors.border },
+  clinicCancelButtonText: { color: colors.textMuted, fontSize: 14, fontWeight: "700" },
+  successBox: {
+    backgroundColor: colors.successBg,
+    borderWidth: 1,
+    borderColor: colors.successBorder,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 14,
+  },
+  successText: { color: colors.success, fontSize: 13, fontWeight: "600" },
 });
