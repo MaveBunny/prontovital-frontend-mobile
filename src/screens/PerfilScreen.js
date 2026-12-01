@@ -199,10 +199,12 @@ export default function PerfilScreen({ navigation }) {
         /* ================= MODO EDIÇÃO ================= */
         <KeyboardAvoidingView
           style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
         >
           <ScrollView
+            style={{ flex: 1 }}
             contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.editHeaderRow}>

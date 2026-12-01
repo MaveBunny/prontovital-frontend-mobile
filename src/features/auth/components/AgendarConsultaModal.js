@@ -2,8 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
   Pressable,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -68,7 +70,7 @@ export default function AgendarConsultaModal({
   const hoje = useMemo(() => inicioDoDia(new Date()), []);
   const [semana, setSemana] = useState(0);
   const [dataSelecionada, setDataSelecionada] = useState(hoje);
-  const [horarios, setHorarios] = useState([]);
+  const [disponibilidades, setDisponibilidades] = useState({});
   const [horarioSelecionado, setHorarioSelecionado] = useState('');
   const [idClinica, setIdClinica] = useState('');
   const [observacao, setObservacao] = useState('');
@@ -91,10 +93,17 @@ export default function AgendarConsultaModal({
   }, [profissional]);
 
   const diasDaSemana = useMemo(
-    () => Array.from({ length: 7 }, (_, indice) => adicionarDias(hoje, semana * 7 + indice)),
+    () =>
+      Array.from({ length: 7 }, (_, indice) =>
+        adicionarDias(hoje, semana * 7 + indice)
+      ).filter((dia) => paraDataApi(dia) >= paraDataApi(hoje)),
     [hoje, semana]
   );
   const dataApi = paraDataApi(dataSelecionada);
+  const diasDisponiveis = diasDaSemana.filter(
+    (dia) => (disponibilidades[paraDataApi(dia)] || []).length > 0
+  );
+  const horarios = disponibilidades[dataApi] || [];
   const tituloMes = new Intl.DateTimeFormat('pt-BR', {
     month: 'long',
     year: 'numeric',
@@ -110,16 +119,35 @@ export default function AgendarConsultaModal({
     const controller = new AbortController();
     setCarregando(true);
     setErro('');
-    setHorarios([]);
+    setDisponibilidades({});
     setHorarioSelecionado('');
 
-    consultarDisponibilidadeProfissional(
-      profissional.id_profissional,
-      dataApi,
-      controller.signal
+    Promise.all(
+      diasDaSemana.map(async (dia) => {
+        const data = paraDataApi(dia);
+        const resultado = await consultarDisponibilidadeProfissional(
+          profissional.id_profissional,
+          data,
+          controller.signal
+        );
+        return [data, resultado];
+      })
     )
-      .then((resultado) => {
-        if (!controller.signal.aborted) setHorarios(resultado);
+      .then((resultados) => {
+        if (controller.signal.aborted) return;
+        const disponibilidadeSemana = Object.fromEntries(resultados);
+        setDisponibilidades(disponibilidadeSemana);
+        setDataSelecionada((dataAtual) => {
+          if ((disponibilidadeSemana[paraDataApi(dataAtual)] || []).length > 0) {
+            return dataAtual;
+          }
+          return (
+            diasDaSemana.find(
+              (dia) =>
+                (disponibilidadeSemana[paraDataApi(dia)] || []).length > 0
+            ) || dataAtual
+          );
+        });
       })
       .catch((error) => {
         if (!controller.signal.aborted) {
@@ -135,15 +163,18 @@ export default function AgendarConsultaModal({
       });
 
     return () => controller.abort();
-  }, [dataApi, profissional?.id_profissional, tentativa, visible]);
+  }, [
+    diasDaSemana,
+    profissional?.id_profissional,
+    tentativa,
+    visible,
+  ]);
 
   const selecionarSemana = (deslocamento) => {
     const novaSemana = semana + deslocamento;
     if (novaSemana < 0) return;
     setSemana(novaSemana);
     setDataSelecionada(adicionarDias(hoje, novaSemana * 7));
-    setHorarios([]);
-    setCarregando(true);
     setHorarioSelecionado('');
     setErro('');
     setAviso('');
@@ -151,8 +182,6 @@ export default function AgendarConsultaModal({
 
   const selecionarData = (data) => {
     setDataSelecionada(data);
-    setHorarios([]);
-    setCarregando(true);
     setHorarioSelecionado('');
     setErro('');
     setAviso('');
@@ -219,7 +248,10 @@ export default function AgendarConsultaModal({
       animationType="slide"
       onRequestClose={fechar}
     >
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView
+        style={styles.backdrop}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Fechar agendamento"
@@ -317,7 +349,10 @@ export default function AgendarConsultaModal({
                 </TouchableOpacity>
                 <View style={styles.days}>
                   {diasDaSemana.map((dia) => {
-                    const selecionado = paraDataApi(dia) === dataApi;
+                    const disponivel =
+                      (disponibilidades[paraDataApi(dia)] || []).length > 0;
+                    const selecionado =
+                      disponivel && paraDataApi(dia) === dataApi;
                     const semanaDia = new Intl.DateTimeFormat('pt-BR', {
                       weekday: 'short',
                     })
@@ -332,10 +367,17 @@ export default function AgendarConsultaModal({
                           day: 'numeric',
                           month: 'long',
                         })}
-                        accessibilityState={{ selected: selecionado }}
-                        disabled={salvando}
+                        accessibilityState={{
+                          selected: selecionado,
+                          disabled: salvando || carregando || !disponivel,
+                        }}
+                        disabled={salvando || carregando || !disponivel}
                         onPress={() => selecionarData(dia)}
-                        style={[styles.dayButton, selecionado && styles.dayButtonSelected]}
+                        style={[
+                          styles.dayButton,
+                          selecionado && styles.dayButtonSelected,
+                          !carregando && !disponivel && styles.dayButtonUnavailable,
+                        ]}
                       >
                         <Text
                           style={[
@@ -367,6 +409,11 @@ export default function AgendarConsultaModal({
                   <Feather name="chevron-right" size={18} color={colors.textSecondary} />
                 </TouchableOpacity>
               </View>
+              {!carregando && diasDisponiveis.length === 0 ? (
+                <Text style={styles.noAvailableDays}>
+                  Nenhum dia disponível nesta semana
+                </Text>
+              ) : null}
             </View>
 
             <View style={styles.section}>
@@ -374,7 +421,7 @@ export default function AgendarConsultaModal({
               {carregando ? (
                 <View style={styles.loading}>
                   <ActivityIndicator color={colors.primary} />
-                  <Text style={styles.hint}>Consultando horários...</Text>
+                  <Text style={styles.hint}>Consultando dias disponíveis...</Text>
                 </View>
               ) : erro && !horarios.length ? (
                 <View style={styles.empty}>
@@ -493,7 +540,7 @@ export default function AgendarConsultaModal({
             </TouchableOpacity>
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -547,8 +594,8 @@ const styles = StyleSheet.create({
   },
   weekHeader: { flexDirection: 'row', alignItems: 'center' },
   weekArrow: {
-    width: 30,
-    height: 48,
+    width: 24,
+    height: 60,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -556,21 +603,32 @@ const styles = StyleSheet.create({
   days: {
     flex: 1,
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
+    gap: 4,
+  },
+  noAvailableDays: {
+    marginTop: 6,
+    color: colors.textMuted,
+    fontSize: 11,
+    textAlign: 'center',
   },
   dayButton: {
-    minWidth: 35,
-    minHeight: 52,
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 36,
+    maxWidth: 52,
+    minHeight: 60,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 12,
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
   },
   dayButtonSelected: { backgroundColor: colors.primary },
-  dayName: { color: colors.textMuted, fontSize: 10, textTransform: 'capitalize' },
+  dayButtonUnavailable: { opacity: 0.4 },
+  dayName: { color: colors.textMuted, fontSize: 11, textTransform: 'capitalize' },
   dayNumber: {
     color: colors.textPrimary,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
     marginTop: 4,
   },

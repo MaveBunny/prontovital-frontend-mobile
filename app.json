@@ -20,6 +20,7 @@
         "foregroundImage": "./assets/logo.png",
         "backgroundColor": "#1B2438"
       },
+      "softwareKeyboardLayoutMode": "resize",
       "edgeToEdgeEnabled": true
     }
   }

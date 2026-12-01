@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -1095,76 +1097,84 @@ export default function ClinicaPortalScreen({ telaAtiva, navigation }) {
         telaAtiva={tela}
         onNavigate={(rota) => navigation?.navigate?.(rota)}
       />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={atualizando}
-            onRefresh={() => carregarDados(true)}
-            colors={[colors.primary]}
-            tintColor={colors.primary}
-          />
-        }
+      <KeyboardAvoidingView
+        style={styles.keyboardAvoiding}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        {erro ? (
-          <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{erro}</Text>
-          </View>
-        ) : null}
-        {carregando && !clinica ? (
-          <ActivityIndicator color={colors.primary} size="large" style={styles.pageLoader} />
-        ) : (
-          <>
-            {tela === "ClinicaVisaoGeral" ? (
-              <VisaoGeral
-                clinica={clinica}
-                medicos={medicos}
-                agendamentos={agendamentos}
-                carregando={carregando}
-                navegar={(rota) => navigation?.navigate?.(rota)}
-              />
-            ) : null}
-            {tela === "ClinicaAgenda" ? <Agenda agendamentos={agendamentos} /> : null}
-            {tela === "ClinicaAgendamentos" ? (
-              <Agendamentos
-                agendamentos={agendamentos}
-                aoCancelar={cancelarAgendamento}
-              />
-            ) : null}
-            {tela === "ClinicaMedicos" ? (
-              <Medicos
-                medicos={medicos}
-                nomeClinica={clinica?.User?.nome || clinica?.nome}
-              />
-            ) : null}
-            {tela === "ClinicaDisponibilidade" ? (
-              <Disponibilidade medicos={medicos} />
-            ) : null}
-            {tela === "ClinicaPerfil" ? (
-              <PerfilClinica
-                clinica={clinica}
-                erroPerfil={erroPerfil}
-                sucessoPerfil={sucessoPerfil}
-                editandoPerfil={editandoPerfil}
-                formPerfil={formPerfil}
-                setFormPerfil={setFormPerfil}
-                salvandoPerfil={salvandoPerfil}
-                onEditar={abrirEdicaoPerfil}
-                onSalvar={salvarPerfil}
-                onCancelar={cancelarEdicaoPerfil}
-              />
-            ) : null}
-          </>
-        )}
-      </ScrollView>
+        <ScrollView
+          style={styles.portalScroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={atualizando}
+              onRefresh={() => carregarDados(true)}
+              colors={[colors.primary]}
+              tintColor={colors.primary}
+            />
+          }
+        >
+          {erro ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>{erro}</Text>
+            </View>
+          ) : null}
+          {carregando && !clinica ? (
+            <ActivityIndicator color={colors.primary} size="large" style={styles.pageLoader} />
+          ) : (
+            <>
+              {tela === "ClinicaVisaoGeral" ? (
+                <VisaoGeral
+                  clinica={clinica}
+                  medicos={medicos}
+                  agendamentos={agendamentos}
+                  carregando={carregando}
+                  navegar={(rota) => navigation?.navigate?.(rota)}
+                />
+              ) : null}
+              {tela === "ClinicaAgenda" ? <Agenda agendamentos={agendamentos} /> : null}
+              {tela === "ClinicaAgendamentos" ? (
+                <Agendamentos
+                  agendamentos={agendamentos}
+                  aoCancelar={cancelarAgendamento}
+                />
+              ) : null}
+              {tela === "ClinicaMedicos" ? (
+                <Medicos
+                  medicos={medicos}
+                  nomeClinica={clinica?.User?.nome || clinica?.nome}
+                />
+              ) : null}
+              {tela === "ClinicaDisponibilidade" ? (
+                <Disponibilidade medicos={medicos} />
+              ) : null}
+              {tela === "ClinicaPerfil" ? (
+                <PerfilClinica
+                  clinica={clinica}
+                  erroPerfil={erroPerfil}
+                  sucessoPerfil={sucessoPerfil}
+                  editandoPerfil={editandoPerfil}
+                  formPerfil={formPerfil}
+                  setFormPerfil={setFormPerfil}
+                  salvandoPerfil={salvandoPerfil}
+                  onEditar={abrirEdicaoPerfil}
+                  onSalvar={salvarPerfil}
+                  onCancelar={cancelarEdicaoPerfil}
+                />
+              ) : null}
+            </>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surfaceInput },
+  keyboardAvoiding: { flex: 1 },
+  portalScroll: { flex: 1 },
   content: { paddingHorizontal: 18, paddingTop: 22, paddingBottom: 36 },
   pageHeading: { marginBottom: 20 },
   pageTitle: { fontSize: 24, fontWeight: "800", color: colors.textPrimary },
