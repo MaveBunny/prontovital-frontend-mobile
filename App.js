@@ -1,11 +1,8 @@
 import React, { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  BackHandler,
-  StyleSheet,
-  View,
-} from "react-native";
+import { ActivityIndicator, BackHandler, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import { useFonts } from "expo-font";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import {
   SafeAreaProvider,
   useSafeAreaInsets,
@@ -118,8 +115,7 @@ function RootNavigator() {
     goBack: () => navegarPara("Inicio"),
   };
 
-  const isAdmin =
-    perfil === "admin";
+  const isAdmin = perfil === "admin";
 
   const renderizarTela = () => {
     switch (telaAtiva) {
@@ -235,6 +231,18 @@ function RootNavigator() {
 }
 
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    ...Ionicons.font,
+    ...MaterialCommunityIcons.font,
+  });
+
+  if (!fontsLoaded) {
+    return (
+      <View style={styles.loadingScreen}>
+        <ActivityIndicator size="large" color={colors.brandAccent} />
+      </View>
+    );
+  }
   return (
     <SafeAreaProvider>
       <AuthProvider>

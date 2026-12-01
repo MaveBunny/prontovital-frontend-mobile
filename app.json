@@ -22,6 +22,9 @@
       },
       "softwareKeyboardLayoutMode": "resize",
       "edgeToEdgeEnabled": true
-    }
+    },
+    "plugins": [
+      "expo-font"
+    ]
   }
 }
