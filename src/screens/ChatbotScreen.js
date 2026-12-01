@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppHeader from "../components/shared/AppHeader";
 import {
   carregarTriagemAtiva,
@@ -63,6 +64,7 @@ function Mensagem({ item }) {
 }
 
 export default function ChatbotScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
   const [triagem, setTriagem] = useState(null);
   const [mensagens, setMensagens] = useState([]);
   const [rascunho, setRascunho] = useState("");
@@ -376,7 +378,12 @@ export default function ChatbotScreen({ navigation }) {
             ) : null}
 
             {triagem.status === "em_andamento" && !triagemEmEmergencia ? (
-              <View style={styles.composerContainer}>
+              <View
+                style={[
+                  styles.composerContainer,
+                  { paddingBottom: Math.max(insets.bottom, 12) },
+                ]}
+              >
                 {enviando && (
                   <View style={styles.sendingIndicator}>
                     <ActivityIndicator size="small" color={colors.primary} />
@@ -424,7 +431,12 @@ export default function ChatbotScreen({ navigation }) {
                 </Text>
               </View>
             ) : (
-              <View style={styles.finishedContainer}>
+              <View
+                style={[
+                  styles.finishedContainer,
+                  { paddingBottom: Math.max(insets.bottom, 12) },
+                ]}
+              >
                 <View
                   style={[
                     styles.finishedNotice,
