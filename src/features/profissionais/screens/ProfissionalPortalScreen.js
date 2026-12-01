@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -323,20 +325,25 @@ export default function ProfissionalPortalScreen({ telaAtiva, navigation }) {
             </View>
           </View>
         ) : (
-          <ProfissionalPerfil
-            profissional={profissional}
-            perfilBasico={perfilBasico}
-            avisoPerfil={avisoPerfil}
-            erroPerfil={erroPerfil}
-            sucessoPerfil={sucessoPerfil}
-            editandoPerfil={editandoPerfil}
-            formPerfil={formPerfil}
-            setFormPerfil={setFormPerfil}
-            salvandoPerfil={salvandoPerfil}
-            onEditar={abrirEdicaoPerfil}
-            onSalvar={salvarPerfil}
-            onCancelar={cancelarEdicaoPerfil}
-          />
+          <KeyboardAvoidingView
+            style={styles.keyboardAvoiding}
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+          >
+            <ProfissionalPerfil
+              profissional={profissional}
+              perfilBasico={perfilBasico}
+              avisoPerfil={avisoPerfil}
+              erroPerfil={erroPerfil}
+              sucessoPerfil={sucessoPerfil}
+              editandoPerfil={editandoPerfil}
+              formPerfil={formPerfil}
+              setFormPerfil={setFormPerfil}
+              salvandoPerfil={salvandoPerfil}
+              onEditar={abrirEdicaoPerfil}
+              onSalvar={salvarPerfil}
+              onCancelar={cancelarEdicaoPerfil}
+            />
+          </KeyboardAvoidingView>
         )
       ) : carregandoTela ? (
         <View style={styles.loadingContainer}>
@@ -382,6 +389,7 @@ export default function ProfissionalPortalScreen({ telaAtiva, navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surfaceInput },
+  keyboardAvoiding: { flex: 1 },
   pageContent: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 36 },
   loadingContainer: { flex: 1, alignItems: "center", justifyContent: "center" },
   errorBox: {

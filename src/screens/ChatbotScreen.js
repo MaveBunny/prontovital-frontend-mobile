@@ -3,6 +3,7 @@ import {
   Alert,
   ActivityIndicator,
   FlatList,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
@@ -109,6 +110,16 @@ export default function ChatbotScreen({ navigation }) {
       );
     }
   }, [mensagens, enviando]);
+
+  useEffect(() => {
+    const tecladoVisivel = Keyboard.addListener("keyboardDidShow", () => {
+      requestAnimationFrame(() =>
+        listaRef.current?.scrollToEnd({ animated: true }),
+      );
+    });
+
+    return () => tecladoVisivel.remove();
+  }, []);
 
   const handleEnviar = async () => {
     const mensagem = rascunho.trim();
@@ -244,7 +255,7 @@ export default function ChatbotScreen({ navigation }) {
 
       <KeyboardAvoidingView
         style={styles.chatArea}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={8}
       >
         {carregando ? (
@@ -305,6 +316,7 @@ export default function ChatbotScreen({ navigation }) {
 
             <FlatList
               ref={listaRef}
+              style={styles.messageListView}
               data={mensagens}
               keyExtractor={(item, index) =>
                 String(item.id_mensagem || `${item.remetente}-${index}`)
@@ -629,6 +641,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingTop: 16,
     paddingBottom: 12,
+  },
+  messageListView: {
+    flex: 1,
   },
   messageRow: {
     flexDirection: "row",

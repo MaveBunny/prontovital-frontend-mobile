@@ -67,6 +67,7 @@ export default function ProfissionalPerfil({
 
   return (
     <ScrollView
+      style={styles.scrollView}
       contentContainerStyle={styles.pageContent}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
@@ -252,6 +253,7 @@ export default function ProfissionalPerfil({
 }
 
 const styles = StyleSheet.create({
+  scrollView: { flex: 1 },
   pageContent: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 36 },
   pageHeading: { marginBottom: 18 },
   pageTitle: { color: colors.textPrimary, fontSize: 24, fontWeight: "800" },
