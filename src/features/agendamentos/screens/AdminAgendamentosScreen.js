@@ -766,7 +766,7 @@ export default function AdminAgendamentosScreen({ navigation }) {
               <Text style={styles.confirmHighlight}>
                 {agendamentoParaCancelar?.paciente}
               </Text>
-              ? O status passará para "Cancelado".
+              ? O status passará para &quot;Cancelado&quot;.
             </Text>
 
             <View style={styles.confirmActions}>

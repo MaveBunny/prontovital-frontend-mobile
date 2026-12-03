@@ -44,15 +44,6 @@ const OPCOES_HORARIO = Array.from({ length: 48 }, (_, indice) => {
   const minuto = String(minutos % 60).padStart(2, "0");
   return `${hora}:${minuto}`;
 });
-const ROTAS_CLINICA = {
-  ClinicaVisaoGeral: "Visão Geral",
-  ClinicaAgenda: "Agenda / Calendário",
-  ClinicaAgendamentos: "Agendamentos",
-  ClinicaMedicos: "Médicos",
-  ClinicaDisponibilidade: "Disponibilidade",
-  ClinicaPerfil: "Perfil da Clínica",
-};
-
 function mensagemErro(error, fallback) {
   return (
     error?.response?.data?.erro ||

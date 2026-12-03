@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, BackHandler, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,6 +17,20 @@ import PerfilScreen from "../../features/paciente/screens/PerfilScreen";
 import { useAuth } from "../../core/auth/AuthContext";
 import { colors } from "../../shared/theme/colors";
 
+const ROTAS_CLINICA = [
+  "ClinicaVisaoGeral",
+  "ClinicaAgenda",
+  "ClinicaAgendamentos",
+  "ClinicaMedicos",
+  "ClinicaDisponibilidade",
+  "ClinicaPerfil",
+];
+const ROTAS_PROFISSIONAL = [
+  "ProfissionalAgenda",
+  "ProfissionalAgendamentos",
+  "ProfissionalPerfil",
+];
+
 function RootNavigator() {
   const { autenticado, inicializando, usuario, logout } = useAuth();
   const insets = useSafeAreaInsets();
@@ -27,24 +41,11 @@ function RootNavigator() {
     .toLowerCase();
   const isClinica = perfil === "clinica";
   const isProfissional = perfil === "profissional";
-  const rotasClinica = [
-    "ClinicaVisaoGeral",
-    "ClinicaAgenda",
-    "ClinicaAgendamentos",
-    "ClinicaMedicos",
-    "ClinicaDisponibilidade",
-    "ClinicaPerfil",
-  ];
-  const rotasProfissional = [
-    "ProfissionalAgenda",
-    "ProfissionalAgendamentos",
-    "ProfissionalPerfil",
-  ];
 
-  const navegarPara = (nomeTela, params = {}) => {
-    if (rotasClinica.includes(nomeTela)) {
+  const navegarPara = useCallback((nomeTela, params = {}) => {
+    if (ROTAS_CLINICA.includes(nomeTela)) {
       if (!isClinica) return;
-    } else if (rotasProfissional.includes(nomeTela)) {
+    } else if (ROTAS_PROFISSIONAL.includes(nomeTela)) {
       if (!isProfissional) return;
     } else if (isClinica) {
       if (nomeTela !== "Inicio") return;
@@ -56,7 +57,7 @@ function RootNavigator() {
 
     setParametrosRota(params);
     setTelaAtiva(nomeTela);
-  };
+  }, [isClinica, isProfissional]);
 
   useEffect(() => {
     if (!autenticado) {
@@ -83,7 +84,7 @@ function RootNavigator() {
       },
     );
     return () => subscription.remove();
-  }, [autenticado, telaAtiva]);
+  }, [autenticado, telaAtiva, navegarPara]);
 
   if (inicializando) {
     return (

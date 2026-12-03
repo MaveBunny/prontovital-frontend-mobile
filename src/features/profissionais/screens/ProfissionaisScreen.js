@@ -64,8 +64,13 @@ export default function ProfissionaisScreen({
   navigation,
   filtroInicialClinica = "",
 }) {
+  const { usuario } = useAuth();
   const clinicaParam =
     route?.params?.clinicaNome || filtroInicialClinica || "";
+  const perfil = String(usuario?.perfil || usuario?.tipo || "")
+    .trim()
+    .toLowerCase();
+  const isProfissional = perfil === "profissional";
 
   const [filtroClinica, setFiltroClinica] = useState(clinicaParam);
   const [termoBusca, setTermoBusca] = useState("");
