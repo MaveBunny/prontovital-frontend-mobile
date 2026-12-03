@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import Button from '../../../components/shared/Button';
-import Input from '../../../components/shared/Input';
-import { cadastrarPaciente } from '../../../lib/pacientesApi';
+import Button from '../../../shared/components/Button';
+import Input from '../../../shared/components/Input';
+import { cadastrarPaciente } from '../../paciente/services/pacientesService';
 import { colors } from '../../../shared/theme/colors';
 import {
   converterDataParaISO,

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import Button from '../../../components/shared/Button';
-import Input from '../../../components/shared/Input';
-import { useAuth } from '../../../shared/context/AuthContext';
+import Button from '../../../shared/components/Button';
+import Input from '../../../shared/components/Input';
+import { useAuth } from '../../../core/auth/AuthContext';
 import { colors } from '../../../shared/theme/colors';
 
 export default function LoginForm({ mensagemSucesso, onLimparSucesso, onIrParaCadastro }) {

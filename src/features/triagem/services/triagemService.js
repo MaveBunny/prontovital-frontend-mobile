@@ -1,4 +1,4 @@
-import api from "../../../lib/api";
+import api from "../../../core/api/httpClient";
 
 export async function listarTriagensPaciente() {
   const { data } = await api.get("/triagens");
