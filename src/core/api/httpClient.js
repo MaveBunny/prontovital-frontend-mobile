@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { create } from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   TOKEN_STORAGE_KEY,
@@ -21,7 +21,7 @@ const baseURL = (
   process.env.EXPO_PUBLIC_API_URL || 'https://prontovital-api.onrender.com'
 ).replace(/\/+$/, '');
 
-const api = axios.create({
+const api = create({
   baseURL,
   timeout: 60000,
   headers: { 'Content-Type': 'application/json' },
