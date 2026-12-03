@@ -9,8 +9,8 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AppHeader from '../../../components/shared/AppHeader';
-import api from '../../../lib/api';
+import AppHeader from '../../../shared/components/AppHeader';
+import api from '../../../core/api/httpClient';
 import { colors } from '../../../shared/theme/colors';
 
 function formatarDataBr(dataIso) {

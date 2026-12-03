@@ -8,14 +8,14 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import AppHeader from "../../../components/shared/AppHeader";
+import AppHeader from "../../../shared/components/AppHeader";
 import ProfissionalAgenda from "../components/ProfissionalAgenda";
 import ProfissionalPerfil from "../components/ProfissionalPerfil";
-import { atualizarPerfilUsuario } from "../../../lib/pacientesApi";
-import { useAuth } from "../../../shared/context/AuthContext";
+import { atualizarPerfilUsuario } from "../../paciente/services/pacientesService";
+import { useAuth } from "../../../core/auth/AuthContext";
 import { colors } from "../../../shared/theme/colors";
 import { mascaraTelefone, limparDigitos } from "../../../shared/utils/masks";
-import { profissionalService } from "../../../services/api";
+import { profissionalService } from "../services/profissionaisService";
 import {
   dataDoAgendamento,
   dataIso,
