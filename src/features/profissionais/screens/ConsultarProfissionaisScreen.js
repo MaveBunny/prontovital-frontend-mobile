@@ -203,6 +203,7 @@ function ConsultaDoPaciente({
 
   const fecharModalNovoProfissional = () => {
     if (salvandoProf) return;
+    setSeletorFormAtivo(null);
     setModalNovoProfAberto(false);
     setErroFormProf('');
   };
@@ -238,6 +239,7 @@ function ConsultaDoPaciente({
     setSalvandoProf(true);
     try {
       await cadastrarProfissionalAdmin(formProf);
+      setSeletorFormAtivo(null);
       setModalNovoProfAberto(false);
       setFiltros((f) => ({ ...f, atualizar: true }));
       lista.repetir();
@@ -428,58 +430,60 @@ function ConsultaDoPaciente({
           }
         />
       )}
-      <Modal
-        visible={dropdownEspecialidadeAberto}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setDropdownEspecialidadeAberto(false)}
-      >
-        <View style={styles.dropdownBackdrop}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            accessibilityRole="button"
-            accessibilityLabel="Fechar seleção de especialidade"
-            onPress={() => setDropdownEspecialidadeAberto(false)}
-          />
-          <View style={styles.dropdownPanel}>
-            <View style={styles.dropdownHeader}>
-              <Text style={styles.dropdownTitle}>Selecione uma especialidade</Text>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Fechar"
-                onPress={() => setDropdownEspecialidadeAberto(false)}
-                style={styles.dropdownClose}
-              >
-                <Feather name="x" size={22} color={colors.textMuted} />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={especialidades}
-              keyExtractor={item => String(item.id_especialidade ?? 'todas')}
-              keyboardShouldPersistTaps="handled"
-              renderItem={({ item }) => {
-                const selecionada = item.id_especialidade === filtros.idEspecialidade;
-                return (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: selecionada }}
-                    onPress={() => selecionarEspecialidade(item.id_especialidade)}
-                    style={[styles.dropdownOption, selecionada && styles.dropdownOptionSelected]}
-                  >
-                    <Text style={[
-                      styles.dropdownOptionText,
-                      selecionada && styles.dropdownOptionTextSelected,
-                    ]}>
-                      {item.nome}
-                    </Text>
-                    {selecionada ? <Feather name="check" size={18} color={colors.primary} /> : null}
-                  </TouchableOpacity>
-                );
-              }}
+      {dropdownEspecialidadeAberto ? (
+        <Modal
+          visible
+          transparent
+          animationType="fade"
+          onRequestClose={() => setDropdownEspecialidadeAberto(false)}
+        >
+          <View style={styles.dropdownBackdrop}>
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              accessibilityRole="button"
+              accessibilityLabel="Fechar seleção de especialidade"
+              onPress={() => setDropdownEspecialidadeAberto(false)}
             />
+            <View style={styles.dropdownPanel}>
+              <View style={styles.dropdownHeader}>
+                <Text style={styles.dropdownTitle}>Selecione uma especialidade</Text>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Fechar"
+                  onPress={() => setDropdownEspecialidadeAberto(false)}
+                  style={styles.dropdownClose}
+                >
+                  <Feather name="x" size={22} color={colors.textMuted} />
+                </TouchableOpacity>
+              </View>
+              <FlatList
+                data={especialidades}
+                keyExtractor={item => String(item.id_especialidade ?? 'todas')}
+                keyboardShouldPersistTaps="handled"
+                renderItem={({ item }) => {
+                  const selecionada = item.id_especialidade === filtros.idEspecialidade;
+                  return (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: selecionada }}
+                      onPress={() => selecionarEspecialidade(item.id_especialidade)}
+                      style={[styles.dropdownOption, selecionada && styles.dropdownOptionSelected]}
+                    >
+                      <Text style={[
+                        styles.dropdownOptionText,
+                        selecionada && styles.dropdownOptionTextSelected,
+                      ]}>
+                        {item.nome}
+                      </Text>
+                      {selecionada ? <Feather name="check" size={18} color={colors.primary} /> : null}
+                    </TouchableOpacity>
+                  );
+                }}
+              />
+            </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
+      ) : null}
       {profissionalSelecionado ? (
         <AgendarConsultaModal
           visible
@@ -491,271 +495,286 @@ function ConsultaDoPaciente({
       ) : null}
 
       {/* Modal Vincular Profissional (Admin) */}
-      <Modal
-        visible={modalNovoProfAberto}
-        transparent
-        animationType="slide"
-        onRequestClose={fecharModalNovoProfissional}
-      >
-        <KeyboardAvoidingView
-          style={styles.dropdownBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      {modalNovoProfAberto ? (
+        <Modal
+          visible
+          transparent
+          animationType="slide"
+          onRequestClose={() => {
+            if (seletorFormAtivo) {
+              setSeletorFormAtivo(null);
+            } else {
+              fecharModalNovoProfissional();
+            }
+          }}
         >
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={fecharModalNovoProfissional}
-          />
-          <View style={styles.vincularModalCard}>
-            <Text style={styles.vincularSectionHeader}>
-              VINCULAR PROFISSIONAL
-            </Text>
-
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.vincularFormContent}
-            >
-              {erroFormProf ? (
-                <View style={styles.vincularErrorBanner}>
-                  <Text style={styles.vincularErrorText}>{erroFormProf}</Text>
-                </View>
-              ) : null}
-
-              <Text style={styles.vincularFieldLabel}>NOME COMPLETO</Text>
-              <TextInput
-                style={styles.vincularInput}
-                value={formProf.nome}
-                onChangeText={(t) =>
-                  setFormProf((p) => ({ ...p, nome: t }))
+          <KeyboardAvoidingView
+            style={styles.dropdownBackdrop}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          >
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={() => {
+                if (seletorFormAtivo) {
+                  setSeletorFormAtivo(null);
+                } else {
+                  fecharModalNovoProfissional();
                 }
-                placeholder="Dr. Nome Sobrenome"
-                placeholderTextColor={colors.textPlaceholder}
-                autoComplete="off"
-              />
-
-              <Text style={styles.vincularFieldLabel}>CRM</Text>
-              <TextInput
-                style={styles.vincularInput}
-                value={formProf.crm}
-                onChangeText={(t) =>
-                  setFormProf((p) => ({ ...p, crm: t }))
-                }
-                placeholder="PE-00000"
-                placeholderTextColor={colors.textPlaceholder}
-                autoCapitalize="characters"
-                autoComplete="off"
-              />
-
-              <View style={styles.vincularTwoColRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.vincularFieldLabel}>CPF</Text>
-                  <TextInput
-                    style={styles.vincularInput}
-                    value={formProf.cpf}
-                    onChangeText={(t) =>
-                      setFormProf((p) => ({ ...p, cpf: mascaraCPF(t) }))
-                    }
-                    placeholder="000.000.000-00"
-                    placeholderTextColor={colors.textPlaceholder}
-                    keyboardType="number-pad"
-                    maxLength={14}
-                    autoComplete="off"
-                  />
-                </View>
-
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.vincularFieldLabel}>TELEFONE</Text>
-                  <TextInput
-                    style={styles.vincularInput}
-                    value={formProf.telefone}
-                    onChangeText={(t) =>
-                      setFormProf((p) => ({
-                        ...p,
-                        telefone: mascaraTelefone(t),
-                      }))
-                    }
-                    placeholder="(81) 98888-0000"
-                    placeholderTextColor={colors.textPlaceholder}
-                    keyboardType="phone-pad"
-                    maxLength={15}
-                    autoComplete="off"
-                  />
-                </View>
-              </View>
-
-              <Text style={styles.vincularFieldLabel}>E-MAIL DE ACESSO</Text>
-              <TextInput
-                style={styles.vincularInput}
-                value={formProf.email}
-                onChangeText={(t) =>
-                  setFormProf((p) => ({ ...p, email: t }))
-                }
-                placeholder="medico@prontovital.com"
-                placeholderTextColor={colors.textPlaceholder}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="off"
-              />
-
-              <Text style={styles.vincularFieldLabel}>SENHA DE ACESSO</Text>
-              <TextInput
-                style={styles.vincularInput}
-                value={formProf.senha}
-                onChangeText={(t) =>
-                  setFormProf((p) => ({ ...p, senha: t }))
-                }
-                placeholder="Mínimo 6 caracteres"
-                placeholderTextColor={colors.textPlaceholder}
-                secureTextEntry
-                autoCapitalize="none"
-                autoComplete="off"
-                textContentType="oneTimeCode"
-              />
-
-              <Text style={styles.vincularFieldLabel}>CLÍNICA VINCULADA</Text>
-              <TouchableOpacity
-                style={styles.vincularSelectTrigger}
-                onPress={() => setSeletorFormAtivo('clinica')}
-              >
-                <Text style={styles.vincularSelectText} numberOfLines={1}>
-                  {nomeClinicaSelecionadaForm}
-                </Text>
-                <Feather
-                  name="chevron-down"
-                  size={18}
-                  color={colors.textMuted}
-                />
-              </TouchableOpacity>
-
-              <Text style={styles.vincularFieldLabel}>
-                ESPECIALIDADE DO MÉDICO
-              </Text>
-              <TouchableOpacity
-                style={styles.vincularSelectTrigger}
-                onPress={() => setSeletorFormAtivo('especialidade')}
-              >
-                <Text style={styles.vincularSelectText} numberOfLines={1}>
-                  {nomeEspecialidadeSelecionadaForm}
-                </Text>
-                <Feather
-                  name="chevron-down"
-                  size={18}
-                  color={colors.textMuted}
-                />
-              </TouchableOpacity>
-
-              <View style={styles.vincularFooterRow}>
-                <TouchableOpacity
-                  style={styles.vincularSubmitBtn}
-                  disabled={salvandoProf}
-                  onPress={handleCadastrarProfissional}
-                >
-                  {salvandoProf ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                  ) : (
-                    <Text style={styles.vincularSubmitBtnText}>Cadastrar</Text>
-                  )}
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.vincularCancelBtn}
-                  disabled={salvandoProf}
-                  onPress={fecharModalNovoProfissional}
-                >
-                  <Text style={styles.vincularCancelBtnText}>Cancelar</Text>
-                </TouchableOpacity>
-              </View>
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
-
-      {/* Sub-modal para selecionar Clínica ou Especialidade no cadastro */}
-      <Modal
-        visible={!!seletorFormAtivo}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSeletorFormAtivo(null)}
-      >
-        <View style={styles.dropdownBackdrop}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setSeletorFormAtivo(null)}
-          />
-          <View style={styles.dropdownPanel}>
-            <View style={styles.dropdownHeader}>
-              <Text style={styles.dropdownTitle}>
-                {seletorFormAtivo === 'clinica'
-                  ? 'Selecione a Clínica Vinculada'
-                  : 'Selecione a Especialidade do Médico'}
-              </Text>
-              <TouchableOpacity
-                onPress={() => setSeletorFormAtivo(null)}
-                style={styles.dropdownClose}
-              >
-                <Feather name="x" size={22} color={colors.textMuted} />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={
-                seletorFormAtivo === 'clinica'
-                  ? clinicasDisponiveis.map((c) => ({
-                      id: String(c.id_clinica),
-                      nome: c.nome,
-                    }))
-                  : catalogo.dados.map((e) => ({
-                      id: String(e.id_especialidade),
-                      nome: e.nome,
-                    }))
-              }
-              keyExtractor={(item) => item.id}
-              keyboardShouldPersistTaps="handled"
-              renderItem={({ item }) => {
-                const selecionada =
-                  seletorFormAtivo === 'clinica'
-                    ? String(formProf.id_clinica) === item.id
-                    : String(formProf.id_especialidade) === item.id;
-                return (
-                  <TouchableOpacity
-                    onPress={() => {
-                      if (seletorFormAtivo === 'clinica') {
-                        setFormProf((p) => ({ ...p, id_clinica: item.id }));
-                      } else {
-                        setFormProf((p) => ({
-                          ...p,
-                          id_especialidade: item.id,
-                        }));
-                      }
-                      setSeletorFormAtivo(null);
-                    }}
-                    style={[
-                      styles.dropdownOption,
-                      selecionada && styles.dropdownOptionSelected,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.dropdownOptionText,
-                        selecionada && styles.dropdownOptionTextSelected,
-                      ]}
-                    >
-                      {item.nome}
-                    </Text>
-                    {selecionada ? (
-                      <Feather
-                        name="check"
-                        size={18}
-                        color={colors.primary}
-                      />
-                    ) : null}
-                  </TouchableOpacity>
-                );
               }}
             />
-          </View>
-        </View>
-      </Modal>
+            <View style={styles.vincularModalCard}>
+              <Text style={styles.vincularSectionHeader}>
+                VINCULAR PROFISSIONAL
+              </Text>
+
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={styles.vincularFormContent}
+              >
+                {erroFormProf ? (
+                  <View style={styles.vincularErrorBanner}>
+                    <Text style={styles.vincularErrorText}>{erroFormProf}</Text>
+                  </View>
+                ) : null}
+
+                <Text style={styles.vincularFieldLabel}>NOME COMPLETO</Text>
+                <TextInput
+                  style={styles.vincularInput}
+                  value={formProf.nome}
+                  onChangeText={(t) =>
+                    setFormProf((p) => ({ ...p, nome: t }))
+                  }
+                  placeholder="Dr. Nome Sobrenome"
+                  placeholderTextColor={colors.textPlaceholder}
+                  autoComplete="off"
+                />
+
+                <Text style={styles.vincularFieldLabel}>CRM</Text>
+                <TextInput
+                  style={styles.vincularInput}
+                  value={formProf.crm}
+                  onChangeText={(t) =>
+                    setFormProf((p) => ({ ...p, crm: t }))
+                  }
+                  placeholder="PE-00000"
+                  placeholderTextColor={colors.textPlaceholder}
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                />
+
+                <View style={styles.vincularTwoColRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.vincularFieldLabel}>CPF</Text>
+                    <TextInput
+                      style={styles.vincularInput}
+                      value={formProf.cpf}
+                      onChangeText={(t) =>
+                        setFormProf((p) => ({ ...p, cpf: mascaraCPF(t) }))
+                      }
+                      placeholder="000.000.000-00"
+                      placeholderTextColor={colors.textPlaceholder}
+                      keyboardType="number-pad"
+                      maxLength={14}
+                      autoComplete="off"
+                    />
+                  </View>
+
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.vincularFieldLabel}>TELEFONE</Text>
+                    <TextInput
+                      style={styles.vincularInput}
+                      value={formProf.telefone}
+                      onChangeText={(t) =>
+                        setFormProf((p) => ({
+                          ...p,
+                          telefone: mascaraTelefone(t),
+                        }))
+                      }
+                      placeholder="(81) 98888-0000"
+                      placeholderTextColor={colors.textPlaceholder}
+                      keyboardType="phone-pad"
+                      maxLength={15}
+                      autoComplete="off"
+                    />
+                  </View>
+                </View>
+
+                <Text style={styles.vincularFieldLabel}>E-MAIL DE ACESSO</Text>
+                <TextInput
+                  style={styles.vincularInput}
+                  value={formProf.email}
+                  onChangeText={(t) =>
+                    setFormProf((p) => ({ ...p, email: t }))
+                  }
+                  placeholder="medico@prontovital.com"
+                  placeholderTextColor={colors.textPlaceholder}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="off"
+                />
+
+                <Text style={styles.vincularFieldLabel}>SENHA DE ACESSO</Text>
+                <TextInput
+                  style={styles.vincularInput}
+                  value={formProf.senha}
+                  onChangeText={(t) =>
+                    setFormProf((p) => ({ ...p, senha: t }))
+                  }
+                  placeholder="Mínimo 6 caracteres"
+                  placeholderTextColor={colors.textPlaceholder}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  textContentType="oneTimeCode"
+                />
+
+                <Text style={styles.vincularFieldLabel}>CLÍNICA VINCULADA</Text>
+                <TouchableOpacity
+                  style={styles.vincularSelectTrigger}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setSeletorFormAtivo('clinica');
+                  }}
+                >
+                  <Text style={styles.vincularSelectText} numberOfLines={1}>
+                    {nomeClinicaSelecionadaForm}
+                  </Text>
+                  <Feather
+                    name="chevron-down"
+                    size={18}
+                    color={colors.textMuted}
+                  />
+                </TouchableOpacity>
+
+                <Text style={styles.vincularFieldLabel}>
+                  ESPECIALIDADE DO MÉDICO
+                </Text>
+                <TouchableOpacity
+                  style={styles.vincularSelectTrigger}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setSeletorFormAtivo('especialidade');
+                  }}
+                >
+                  <Text style={styles.vincularSelectText} numberOfLines={1}>
+                    {nomeEspecialidadeSelecionadaForm}
+                  </Text>
+                  <Feather
+                    name="chevron-down"
+                    size={18}
+                    color={colors.textMuted}
+                  />
+                </TouchableOpacity>
+
+                <View style={styles.vincularFooterRow}>
+                  <TouchableOpacity
+                    style={styles.vincularSubmitBtn}
+                    disabled={salvandoProf}
+                    onPress={handleCadastrarProfissional}
+                  >
+                    {salvandoProf ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <Text style={styles.vincularSubmitBtnText}>Cadastrar</Text>
+                    )}
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.vincularCancelBtn}
+                    disabled={salvandoProf}
+                    onPress={fecharModalNovoProfissional}
+                  >
+                    <Text style={styles.vincularCancelBtnText}>Cancelar</Text>
+                  </TouchableOpacity>
+                </View>
+              </ScrollView>
+            </View>
+
+            {/* Overlay interno para selecionar Clínica ou Especialidade (evita 2 Modals simultâneos) */}
+            {seletorFormAtivo ? (
+              <View style={styles.inlinePickerOverlay}>
+                <Pressable
+                  style={StyleSheet.absoluteFill}
+                  onPress={() => setSeletorFormAtivo(null)}
+                />
+                <View style={styles.dropdownPanel}>
+                  <View style={styles.dropdownHeader}>
+                    <Text style={styles.dropdownTitle}>
+                      {seletorFormAtivo === 'clinica'
+                        ? 'Selecione a Clínica Vinculada'
+                        : 'Selecione a Especialidade do Médico'}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => setSeletorFormAtivo(null)}
+                      style={styles.dropdownClose}
+                    >
+                      <Feather name="x" size={22} color={colors.textMuted} />
+                    </TouchableOpacity>
+                  </View>
+                  <FlatList
+                    data={
+                      seletorFormAtivo === 'clinica'
+                        ? clinicasDisponiveis.map((c) => ({
+                            id: String(c.id_clinica),
+                            nome: c.nome,
+                          }))
+                        : catalogo.dados.map((e) => ({
+                            id: String(e.id_especialidade),
+                            nome: e.nome,
+                          }))
+                    }
+                    keyExtractor={(item) => item.id}
+                    keyboardShouldPersistTaps="handled"
+                    renderItem={({ item }) => {
+                      const selecionada =
+                        seletorFormAtivo === 'clinica'
+                          ? String(formProf.id_clinica) === item.id
+                          : String(formProf.id_especialidade) === item.id;
+                      return (
+                        <TouchableOpacity
+                          onPress={() => {
+                            if (seletorFormAtivo === 'clinica') {
+                              setFormProf((p) => ({ ...p, id_clinica: item.id }));
+                            } else {
+                              setFormProf((p) => ({
+                                ...p,
+                                id_especialidade: item.id,
+                              }));
+                            }
+                            setSeletorFormAtivo(null);
+                          }}
+                          style={[
+                            styles.dropdownOption,
+                            selecionada && styles.dropdownOptionSelected,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.dropdownOptionText,
+                              selecionada && styles.dropdownOptionTextSelected,
+                            ]}
+                          >
+                            {item.nome}
+                          </Text>
+                          {selecionada ? (
+                            <Feather
+                              name="check"
+                              size={18}
+                              color={colors.primary}
+                            />
+                          ) : null}
+                        </TouchableOpacity>
+                      );
+                    }}
+                  />
+                </View>
+              </View>
+            ) : null}
+          </KeyboardAvoidingView>
+        </Modal>
+      ) : null}
     </View>
   );
 }
@@ -874,6 +893,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 24,
     backgroundColor: 'rgba(15, 23, 42, 0.45)',
+  },
+  inlinePickerOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    zIndex: 20,
+    elevation: 20,
   },
   dropdownPanel: {
     maxHeight: '75%',

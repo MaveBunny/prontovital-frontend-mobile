@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -416,6 +417,7 @@ export default function AdminAgendamentosScreen({ navigation }) {
         `/profissionais/${formNovo.id_profissional}/agendamentos`,
         payload
       );
+      setSeletorAtivo(null);
       setModalNovoAberto(false);
       await carregarAgendamentos(true);
     } catch (err) {
@@ -709,316 +711,359 @@ export default function AdminAgendamentosScreen({ navigation }) {
       )}
 
       {/* Modal Filtro de Status */}
-      <Modal
-        visible={dropdownStatusAberto}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setDropdownStatusAberto(false)}
-      >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setDropdownStatusAberto(false)}
-        >
-          <Pressable style={styles.pickerSheet} onPress={() => {}}>
-            <Text style={styles.pickerTitle}>Filtrar por status</Text>
-            {STATUS_OPTIONS.map((st) => {
-              const ativo = filtroStatus === st;
-              return (
-                <TouchableOpacity
-                  key={st}
-                  style={[styles.pickerItem, ativo && styles.pickerItemActive]}
-                  onPress={() => {
-                    setFiltroStatus(st);
-                    setDropdownStatusAberto(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.pickerItemText,
-                      ativo && styles.pickerItemTextActive,
-                    ]}
-                  >
-                    {st}
-                  </Text>
-                  {ativo ? (
-                    <Ionicons
-                      name="checkmark"
-                      size={18}
-                      color={colors.primary}
-                    />
-                  ) : null}
-                </TouchableOpacity>
-              );
-            })}
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      {/* Modal Confirmar Cancelamento */}
-      <Modal
-        visible={!!agendamentoParaCancelar}
-        transparent
-        animationType="fade"
-        onRequestClose={() => !cancelando && setAgendamentoParaCancelar(null)}
-      >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => !cancelando && setAgendamentoParaCancelar(null)}
-        >
-          <Pressable style={styles.confirmBox} onPress={() => {}}>
-            <Text style={styles.confirmTitle}>Cancelar agendamento?</Text>
-            <Text style={styles.confirmBody}>
-              Tem certeza que deseja cancelar o agendamento de{' '}
-              <Text style={styles.confirmHighlight}>
-                {agendamentoParaCancelar?.paciente}
-              </Text>
-              ? O status passará para &quot;Cancelado&quot;.
-            </Text>
-
-            <View style={styles.confirmActions}>
-              <TouchableOpacity
-                style={styles.confirmBackBtn}
-                disabled={cancelando}
-                onPress={() => setAgendamentoParaCancelar(null)}
-              >
-                <Text style={styles.confirmBackText}>Voltar</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.confirmDangerBtn}
-                disabled={cancelando}
-                onPress={confirmarCancelamento}
-              >
-                {cancelando ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.confirmDangerText}>
-                    Confirmar Cancelamento
-                  </Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      {/* Modal Novo Agendamento */}
-      <Modal
-        visible={modalNovoAberto}
-        transparent
-        animationType="slide"
-        onRequestClose={() => !salvandoNovo && setModalNovoAberto(false)}
-      >
-        <KeyboardAvoidingView
-          style={styles.modalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      {dropdownStatusAberto ? (
+        <Modal
+          visible
+          transparent
+          animationType="fade"
+          onRequestClose={() => setDropdownStatusAberto(false)}
         >
           <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => !salvandoNovo && setModalNovoAberto(false)}
-          />
-          <View style={styles.newModalCard}>
-            <View style={styles.newModalHeader}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.newModalTitle}>Novo Agendamento</Text>
-                <Text style={styles.newModalSubtitle}>
-                  Criar consulta diretamente pela administração.
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={styles.closeCircleBtn}
-                disabled={salvandoNovo}
-                onPress={() => setModalNovoAberto(false)}
-              >
-                <Ionicons name="close" size={18} color={colors.textMuted} />
-              </TouchableOpacity>
-            </View>
-
-            {carregandoOpcoesNovo ? (
-              <View style={styles.modalLoadingBox}>
-                <ActivityIndicator size="large" color={colors.primary} />
-                <Text style={styles.modalLoadingText}>
-                  Carregando pacientes, médicos e clínicas...
-                </Text>
-              </View>
-            ) : (
-              <ScrollView
-                showsVerticalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={styles.newModalForm}
-              >
-                {erroNovo ? (
-                  <View style={styles.errorBanner}>
-                    <Text style={styles.errorBannerText}>{erroNovo}</Text>
-                  </View>
-                ) : null}
-
-                <Text style={styles.fieldLabel}>PACIENTE</Text>
-                <TouchableOpacity
-                  style={styles.selectField}
-                  onPress={() => setSeletorAtivo('paciente')}
-                >
-                  <Text style={styles.selectFieldText} numberOfLines={1}>
-                    {pacienteSelecionadoLabel}
-                  </Text>
-                  <Ionicons
-                    name="chevron-down"
-                    size={18}
-                    color={colors.textMuted}
-                  />
-                </TouchableOpacity>
-
-                <Text style={styles.fieldLabel}>PROFISSIONAL DE SAÚDE</Text>
-                <TouchableOpacity
-                  style={styles.selectField}
-                  onPress={() => setSeletorAtivo('profissional')}
-                >
-                  <Text style={styles.selectFieldText} numberOfLines={1}>
-                    {profissionalSelecionadoLabel}
-                  </Text>
-                  <Ionicons
-                    name="chevron-down"
-                    size={18}
-                    color={colors.textMuted}
-                  />
-                </TouchableOpacity>
-
-                <Text style={styles.fieldLabel}>CLÍNICA DO ATENDIMENTO</Text>
-                <TouchableOpacity
-                  style={styles.selectField}
-                  onPress={() => setSeletorAtivo('clinica')}
-                >
-                  <Text style={styles.selectFieldText} numberOfLines={1}>
-                    {clinicaSelecionadaLabel}
-                  </Text>
-                  <Ionicons
-                    name="chevron-down"
-                    size={18}
-                    color={colors.textMuted}
-                  />
-                </TouchableOpacity>
-
-                <View style={styles.twoColRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.fieldLabel}>DATA DA CONSULTA</Text>
-                    <View style={styles.dateInputBox}>
-                      <TextInput
-                        style={styles.dateTextInput}
-                        value={formNovo.dataBr}
-                        onChangeText={handleAlterarDataBr}
-                        placeholder="DD/MM/AAAA"
-                        placeholderTextColor={colors.textPlaceholder}
-                        keyboardType="number-pad"
-                        maxLength={10}
-                      />
+            style={styles.modalBackdrop}
+            onPress={() => setDropdownStatusAberto(false)}
+          >
+            <Pressable style={styles.pickerSheet} onPress={() => {}}>
+              <Text style={styles.pickerTitle}>Filtrar por status</Text>
+              {STATUS_OPTIONS.map((st) => {
+                const ativo = filtroStatus === st;
+                return (
+                  <TouchableOpacity
+                    key={st}
+                    style={[styles.pickerItem, ativo && styles.pickerItemActive]}
+                    onPress={() => {
+                      setFiltroStatus(st);
+                      setDropdownStatusAberto(false);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.pickerItemText,
+                        ativo && styles.pickerItemTextActive,
+                      ]}
+                    >
+                      {st}
+                    </Text>
+                    {ativo ? (
                       <Ionicons
-                        name="calendar-outline"
-                        size={16}
-                        color={colors.textMuted}
+                        name="checkmark"
+                        size={18}
+                        color={colors.primary}
                       />
+                    ) : null}
+                  </TouchableOpacity>
+                );
+              })}
+            </Pressable>
+          </Pressable>
+        </Modal>
+      ) : null}
+
+      {/* Modal Confirmar Cancelamento */}
+      {agendamentoParaCancelar ? (
+        <Modal
+          visible
+          transparent
+          animationType="fade"
+          onRequestClose={() => !cancelando && setAgendamentoParaCancelar(null)}
+        >
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => !cancelando && setAgendamentoParaCancelar(null)}
+          >
+            <Pressable style={styles.confirmBox} onPress={() => {}}>
+              <Text style={styles.confirmTitle}>Cancelar agendamento?</Text>
+              <Text style={styles.confirmBody}>
+                Tem certeza que deseja cancelar o agendamento de{' '}
+                <Text style={styles.confirmHighlight}>
+                  {agendamentoParaCancelar?.paciente}
+                </Text>
+                ? O status passará para &quot;Cancelado&quot;.
+              </Text>
+
+              <View style={styles.confirmActions}>
+                <TouchableOpacity
+                  style={styles.confirmBackBtn}
+                  disabled={cancelando}
+                  onPress={() => setAgendamentoParaCancelar(null)}
+                >
+                  <Text style={styles.confirmBackText}>Voltar</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.confirmDangerBtn}
+                  disabled={cancelando}
+                  onPress={confirmarCancelamento}
+                >
+                  {cancelando ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.confirmDangerText}>
+                      Confirmar Cancelamento
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      ) : null}
+
+      {/* Modal Novo Agendamento */}
+      {modalNovoAberto ? (
+        <Modal
+          visible
+          transparent
+          animationType="slide"
+          onRequestClose={() => {
+            if (seletorAtivo) {
+              setSeletorAtivo(null);
+            } else if (!salvandoNovo) {
+              setModalNovoAberto(false);
+            }
+          }}
+        >
+          <KeyboardAvoidingView
+            style={styles.modalBackdrop}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          >
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={() => {
+                if (seletorAtivo) {
+                  setSeletorAtivo(null);
+                } else if (!salvandoNovo) {
+                  setModalNovoAberto(false);
+                }
+              }}
+            />
+            <View style={styles.newModalCard}>
+              <View style={styles.newModalHeader}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.newModalTitle}>Novo Agendamento</Text>
+                  <Text style={styles.newModalSubtitle}>
+                    Criar consulta diretamente pela administração.
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.closeCircleBtn}
+                  disabled={salvandoNovo}
+                  onPress={() => {
+                    setSeletorAtivo(null);
+                    setModalNovoAberto(false);
+                  }}
+                >
+                  <Ionicons name="close" size={18} color={colors.textMuted} />
+                </TouchableOpacity>
+              </View>
+
+              {carregandoOpcoesNovo ? (
+                <View style={styles.modalLoadingBox}>
+                  <ActivityIndicator size="large" color={colors.primary} />
+                  <Text style={styles.modalLoadingText}>
+                    Carregando pacientes, médicos e clínicas...
+                  </Text>
+                </View>
+              ) : (
+                <ScrollView
+                  showsVerticalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={styles.newModalForm}
+                >
+                  {erroNovo ? (
+                    <View style={styles.errorBanner}>
+                      <Text style={styles.errorBannerText}>{erroNovo}</Text>
+                    </View>
+                  ) : null}
+
+                  <Text style={styles.fieldLabel}>PACIENTE</Text>
+                  <TouchableOpacity
+                    style={styles.selectField}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setSeletorAtivo('paciente');
+                    }}
+                  >
+                    <Text style={styles.selectFieldText} numberOfLines={1}>
+                      {pacienteSelecionadoLabel}
+                    </Text>
+                    <Ionicons
+                      name="chevron-down"
+                      size={18}
+                      color={colors.textMuted}
+                    />
+                  </TouchableOpacity>
+
+                  <Text style={styles.fieldLabel}>PROFISSIONAL DE SAÚDE</Text>
+                  <TouchableOpacity
+                    style={styles.selectField}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setSeletorAtivo('profissional');
+                    }}
+                  >
+                    <Text style={styles.selectFieldText} numberOfLines={1}>
+                      {profissionalSelecionadoLabel}
+                    </Text>
+                    <Ionicons
+                      name="chevron-down"
+                      size={18}
+                      color={colors.textMuted}
+                    />
+                  </TouchableOpacity>
+
+                  <Text style={styles.fieldLabel}>CLÍNICA DO ATENDIMENTO</Text>
+                  <TouchableOpacity
+                    style={styles.selectField}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setSeletorAtivo('clinica');
+                    }}
+                  >
+                    <Text style={styles.selectFieldText} numberOfLines={1}>
+                      {clinicaSelecionadaLabel}
+                    </Text>
+                    <Ionicons
+                      name="chevron-down"
+                      size={18}
+                      color={colors.textMuted}
+                    />
+                  </TouchableOpacity>
+
+                  <View style={styles.twoColRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.fieldLabel}>DATA DA CONSULTA</Text>
+                      <View style={styles.dateInputBox}>
+                        <TextInput
+                          style={styles.dateTextInput}
+                          value={formNovo.dataBr}
+                          onChangeText={handleAlterarDataBr}
+                          placeholder="DD/MM/AAAA"
+                          placeholderTextColor={colors.textPlaceholder}
+                          keyboardType="number-pad"
+                          maxLength={10}
+                        />
+                        <Ionicons
+                          name="calendar-outline"
+                          size={16}
+                          color={colors.textMuted}
+                        />
+                      </View>
+                    </View>
+
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.fieldLabel}>
+                        HORÁRIO {carregandoHorarios ? '(...)' : ''}
+                      </Text>
+                      <TouchableOpacity
+                        style={styles.selectField}
+                        onPress={() => {
+                          Keyboard.dismiss();
+                          setSeletorAtivo('horario');
+                        }}
+                      >
+                        <Text style={styles.selectFieldText}>
+                          {formNovo.horario_agendamento}
+                        </Text>
+                        <Ionicons
+                          name="chevron-down"
+                          size={18}
+                          color={colors.textMuted}
+                        />
+                      </TouchableOpacity>
                     </View>
                   </View>
 
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.fieldLabel}>
-                      HORÁRIO {carregandoHorarios ? '(...)' : ''}
-                    </Text>
+                  <Text style={styles.fieldLabel}>OBSERVAÇÕES CLÍNICAS</Text>
+                  <TextInput
+                    style={styles.textareaField}
+                    value={formNovo.observacao}
+                    onChangeText={(t) =>
+                      setFormNovo((prev) => ({ ...prev, observacao: t }))
+                    }
+                    placeholder="Ex: Consulta de rotina / encaminhamento..."
+                    placeholderTextColor={colors.textPlaceholder}
+                    multiline
+                    numberOfLines={2}
+                  />
+
+                  <View style={styles.newModalFooter}>
                     <TouchableOpacity
-                      style={styles.selectField}
-                      onPress={() => setSeletorAtivo('horario')}
+                      style={styles.cancelModalBtn}
+                      disabled={salvandoNovo}
+                      onPress={() => {
+                        setSeletorAtivo(null);
+                        setModalNovoAberto(false);
+                      }}
                     >
-                      <Text style={styles.selectFieldText}>
-                        {formNovo.horario_agendamento}
-                      </Text>
+                      <Text style={styles.cancelModalBtnText}>Cancelar</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.submitModalBtn}
+                      disabled={salvandoNovo}
+                      onPress={handleSalvarNovoAgendamento}
+                    >
+                      {salvandoNovo ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                      ) : (
+                        <Text style={styles.submitModalBtnText}>
+                          Criar Agendamento
+                        </Text>
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                </ScrollView>
+              )}
+            </View>
+
+            {/* Overlay interno para seleção (evita 2 Modals simultâneos no iOS/Android) */}
+            {seletorAtivo ? (
+              <View style={styles.inlinePickerOverlay}>
+                <Pressable
+                  style={StyleSheet.absoluteFill}
+                  onPress={() => setSeletorAtivo(null)}
+                />
+                <View style={styles.pickerSheetLarge}>
+                  <View style={styles.pickerHeaderRow}>
+                    <Text style={styles.pickerTitle}>
+                      {seletorAtivo === 'paciente' && 'Selecione o Paciente'}
+                      {seletorAtivo === 'profissional' &&
+                        'Selecione o Profissional'}
+                      {seletorAtivo === 'clinica' && 'Selecione a Clínica'}
+                      {seletorAtivo === 'horario' && 'Selecione o Horário'}
+                    </Text>
+                    <TouchableOpacity onPress={() => setSeletorAtivo(null)}>
                       <Ionicons
-                        name="chevron-down"
-                        size={18}
+                        name="close"
+                        size={22}
                         color={colors.textMuted}
                       />
                     </TouchableOpacity>
                   </View>
-                </View>
-
-                <Text style={styles.fieldLabel}>OBSERVAÇÕES CLÍNICAS</Text>
-                <TextInput
-                  style={styles.textareaField}
-                  value={formNovo.observacao}
-                  onChangeText={(t) =>
-                    setFormNovo((prev) => ({ ...prev, observacao: t }))
-                  }
-                  placeholder="Ex: Consulta de rotina / encaminhamento..."
-                  placeholderTextColor={colors.textPlaceholder}
-                  multiline
-                  numberOfLines={2}
-                />
-
-                <View style={styles.newModalFooter}>
-                  <TouchableOpacity
-                    style={styles.cancelModalBtn}
-                    disabled={salvandoNovo}
-                    onPress={() => setModalNovoAberto(false)}
-                  >
-                    <Text style={styles.cancelModalBtnText}>Cancelar</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.submitModalBtn}
-                    disabled={salvandoNovo}
-                    onPress={handleSalvarNovoAgendamento}
-                  >
-                    {salvandoNovo ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                    ) : (
-                      <Text style={styles.submitModalBtnText}>
-                        Criar Agendamento
+                  <FlatList
+                    data={opcoesSeletorModal}
+                    keyExtractor={(item) => item.value}
+                    keyboardShouldPersistTaps="handled"
+                    ListEmptyComponent={
+                      <Text style={styles.emptyText}>
+                        Nenhuma opção disponível.
                       </Text>
+                    }
+                    renderItem={({ item }) => (
+                      <TouchableOpacity
+                        style={styles.pickerItem}
+                        onPress={() => handleSelecionarOpcaoModal(item.value)}
+                      >
+                        <Text style={styles.pickerItemText}>{item.label}</Text>
+                      </TouchableOpacity>
                     )}
-                  </TouchableOpacity>
+                  />
                 </View>
-              </ScrollView>
-            )}
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
-
-      {/* Sub-modal para seleção de Paciente / Profissional / Clínica / Horário */}
-      <Modal
-        visible={!!seletorAtivo}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSeletorAtivo(null)}
-      >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setSeletorAtivo(null)}
-        >
-          <Pressable style={styles.pickerSheetLarge} onPress={() => {}}>
-            <View style={styles.pickerHeaderRow}>
-              <Text style={styles.pickerTitle}>
-                {seletorAtivo === 'paciente' && 'Selecione o Paciente'}
-                {seletorAtivo === 'profissional' && 'Selecione o Profissional'}
-                {seletorAtivo === 'clinica' && 'Selecione a Clínica'}
-                {seletorAtivo === 'horario' && 'Selecione o Horário'}
-              </Text>
-              <TouchableOpacity onPress={() => setSeletorAtivo(null)}>
-                <Ionicons name="close" size={22} color={colors.textMuted} />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={opcoesSeletorModal}
-              keyExtractor={(item) => item.value}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.pickerItem}
-                  onPress={() => handleSelecionarOpcaoModal(item.value)}
-                >
-                  <Text style={styles.pickerItemText}>{item.label}</Text>
-                </TouchableOpacity>
-              )}
-            />
-          </Pressable>
-        </Pressable>
-      </Modal>
+              </View>
+            ) : null}
+          </KeyboardAvoidingView>
+        </Modal>
+      ) : null}
     </View>
   );
 }
@@ -1224,6 +1269,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 16,
+  },
+  inlinePickerOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+    zIndex: 20,
+    elevation: 20,
   },
   pickerSheet: {
     width: '100%',

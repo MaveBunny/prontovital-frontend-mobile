@@ -297,9 +297,9 @@ export default function ClinicasScreen({ navigation }) {
         )}
       </View>
 
-      {isAdmin ? (
+      {isAdmin && modalNovoAberto ? (
         <Modal
-          visible={modalNovoAberto}
+          visible
           transparent
           animationType="slide"
           onRequestClose={fecharModalNovo}

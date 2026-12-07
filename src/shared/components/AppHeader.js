@@ -151,94 +151,96 @@ export default function AppHeader({ telaAtiva, onNavigate }) {
         </View>
       </View>
 
-      <Modal
-        visible={menuAberto}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setMenuAberto(false)}
-      >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setMenuAberto(false)}
+      {menuAberto ? (
+        <Modal
+          visible
+          transparent
+          animationType="fade"
+          onRequestClose={() => setMenuAberto(false)}
         >
           <Pressable
-            style={[styles.drawerPanel, { paddingTop: insets.top }]}
-            onPress={() => {}}
+            style={styles.modalBackdrop}
+            onPress={() => setMenuAberto(false)}
           >
-            {/* Topo do Menu */}
-            <View style={styles.drawerHeader}>
-              <View style={styles.brandContainer}>
-                <Image
-                  source={require("../../../assets/logo.png")}
-                  style={styles.logo}
-                  resizeMode="contain"
-                />
-                <Text style={styles.brandText}>
-                  Pronto<Text style={styles.brandHighlight}>Vital</Text>
+            <Pressable
+              style={[styles.drawerPanel, { paddingTop: insets.top }]}
+              onPress={() => {}}
+            >
+              {/* Topo do Menu */}
+              <View style={styles.drawerHeader}>
+                <View style={styles.brandContainer}>
+                  <Image
+                    source={require("../../../assets/logo.png")}
+                    style={styles.logo}
+                    resizeMode="contain"
+                  />
+                  <Text style={styles.brandText}>
+                    Pronto<Text style={styles.brandHighlight}>Vital</Text>
+                  </Text>
+                </View>
+
+                <TouchableOpacity
+                  style={styles.menuButton}
+                  onPress={() => setMenuAberto(false)}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                >
+                  <Ionicons name="close" size={28} color={colors.textMuted} />
+                </TouchableOpacity>
+              </View>
+
+              {/* Perfil do Usuário */}
+              <View style={styles.userSection}>
+                <View style={styles.avatarCircle}>
+                  <Text style={styles.avatarText}>{inicial}</Text>
+                </View>
+                <Text style={styles.userName} numberOfLines={1}>
+                  {nomeExibicao}
                 </Text>
               </View>
 
-              <TouchableOpacity
-                style={styles.menuButton}
-                onPress={() => setMenuAberto(false)}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <Ionicons name="close" size={28} color={colors.textMuted} />
-              </TouchableOpacity>
-            </View>
-
-            {/* Perfil do Usuário */}
-            <View style={styles.userSection}>
-              <View style={styles.avatarCircle}>
-                <Text style={styles.avatarText}>{inicial}</Text>
-              </View>
-              <Text style={styles.userName} numberOfLines={1}>
-                {nomeExibicao}
-              </Text>
-            </View>
-
-            {/* Lista de Abas */}
-            <View style={styles.navList}>
-              {itensMenu.map((item) => {
-                const ativo = rotaAtual === item.key;
-                return (
-                  <TouchableOpacity
-                    key={item.key}
-                    style={[styles.navItem, ativo && styles.navItemActive]}
-                    onPress={() => handleSelecionarAba(item.key)}
-                    activeOpacity={0.7}
-                  >
-                    <Ionicons
-                      name={item.icon}
-                      size={20}
-                      color={ativo ? colors.primary : colors.textMuted}
-                    />
-                    <Text
-                      style={[styles.navLabel, ativo && styles.navLabelActive]}
+              {/* Lista de Abas */}
+              <View style={styles.navList}>
+                {itensMenu.map((item) => {
+                  const ativo = rotaAtual === item.key;
+                  return (
+                    <TouchableOpacity
+                      key={item.key}
+                      style={[styles.navItem, ativo && styles.navItemActive]}
+                      onPress={() => handleSelecionarAba(item.key)}
+                      activeOpacity={0.7}
                     >
-                      {item.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+                      <Ionicons
+                        name={item.icon}
+                        size={20}
+                        color={ativo ? colors.primary : colors.textMuted}
+                      />
+                      <Text
+                        style={[styles.navLabel, ativo && styles.navLabelActive]}
+                      >
+                        {item.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
 
-              {/* Botão Sair */}
-              <TouchableOpacity
-                style={styles.logoutItem}
-                onPress={handleSair}
-                activeOpacity={0.7}
-              >
-                <Ionicons
-                  name="log-out-outline"
-                  size={20}
-                  color={colors.error}
-                />
-                <Text style={styles.logoutLabel}>Sair</Text>
-              </TouchableOpacity>
-            </View>
+                {/* Botão Sair */}
+                <TouchableOpacity
+                  style={styles.logoutItem}
+                  onPress={handleSair}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons
+                    name="log-out-outline"
+                    size={20}
+                    color={colors.error}
+                  />
+                  <Text style={styles.logoutLabel}>Sair</Text>
+                </TouchableOpacity>
+              </View>
+            </Pressable>
           </Pressable>
-        </Pressable>
-      </Modal>
+        </Modal>
+      ) : null}
     </>
   );
 }

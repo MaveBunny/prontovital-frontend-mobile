@@ -55,53 +55,55 @@ function SeletorDisponibilidade({
         </Text>
         <Ionicons name="chevron-down" size={22} color={colors.textPlaceholder} />
       </TouchableOpacity>
-      <Modal
-        visible={aberto}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setAberto(false)}
-      >
-        <View style={styles.selectorModalBackdrop}>
-          <TouchableOpacity
-            style={StyleSheet.absoluteFill}
-            onPress={() => setAberto(false)}
-            accessibilityLabel="Fechar opções"
-          />
-          <View style={styles.selectorModalCard}>
-            <Text style={styles.selectorModalTitle}>Selecione {label.toLowerCase()}</Text>
-            <ScrollView style={styles.selectorOptions}>
-              {options.map((opcao) => {
-                const selecionada = String(opcao.value) === String(value);
-                return (
-                  <TouchableOpacity
-                    key={String(opcao.value)}
-                    style={[
-                      styles.selectorOption,
-                      selecionada && styles.selectorOptionSelected,
-                    ]}
-                    onPress={() => {
-                      onChange(opcao.value);
-                      setAberto(false);
-                    }}
-                  >
-                    <Text
+      {aberto ? (
+        <Modal
+          visible
+          transparent
+          animationType="fade"
+          onRequestClose={() => setAberto(false)}
+        >
+          <View style={styles.selectorModalBackdrop}>
+            <TouchableOpacity
+              style={StyleSheet.absoluteFill}
+              onPress={() => setAberto(false)}
+              accessibilityLabel="Fechar opções"
+            />
+            <View style={styles.selectorModalCard}>
+              <Text style={styles.selectorModalTitle}>Selecione {label.toLowerCase()}</Text>
+              <ScrollView style={styles.selectorOptions}>
+                {options.map((opcao) => {
+                  const selecionada = String(opcao.value) === String(value);
+                  return (
+                    <TouchableOpacity
+                      key={String(opcao.value)}
                       style={[
-                        styles.selectorOptionText,
-                        selecionada && styles.selectorOptionTextSelected,
+                        styles.selectorOption,
+                        selecionada && styles.selectorOptionSelected,
                       ]}
+                      onPress={() => {
+                        onChange(opcao.value);
+                        setAberto(false);
+                      }}
                     >
-                      {opcao.label}
-                    </Text>
-                    {selecionada ? (
-                      <Ionicons name="checkmark" size={20} color={colors.primary} />
-                    ) : null}
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+                      <Text
+                        style={[
+                          styles.selectorOptionText,
+                          selecionada && styles.selectorOptionTextSelected,
+                        ]}
+                      >
+                        {opcao.label}
+                      </Text>
+                      {selecionada ? (
+                        <Ionicons name="checkmark" size={20} color={colors.primary} />
+                      ) : null}
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
+      ) : null}
     </View>
   );
 }
