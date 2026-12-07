@@ -45,10 +45,7 @@ const FORM_INICIAL = {
  * Tela de Consulta de Clínicas do ProntoVital.
  * Utiliza o AppHeader padrão com menu sanduíche funcional e consome dados reais do backend.
  */
-export default function ClinicasScreen({
-  navigation,
-  onNavigateToProfissionais,
-}) {
+export default function ClinicasScreen({ navigation }) {
   const { usuario } = useAuth();
   const isAdmin =
     String(usuario?.perfil || usuario?.tipo || "")
@@ -119,14 +116,6 @@ export default function ClinicasScreen({
 
   const handleVerProfissionais = (clinica) => {
     const nomeClinica = clinica.User?.nome || "";
-
-    if (onNavigateToProfissionais) {
-      onNavigateToProfissionais({
-        clinicaNome: nomeClinica,
-        idClinica: clinica.id_clinica,
-      });
-      return;
-    }
 
     if (navigation && typeof navigation.navigate === "function") {
       navigation.navigate("Profissionais", {

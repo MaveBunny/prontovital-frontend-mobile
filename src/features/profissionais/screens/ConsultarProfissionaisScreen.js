@@ -9,7 +9,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   RefreshControl,
-  BackHandler,
   Keyboard,
   Platform,
   TextInput,
@@ -75,16 +74,9 @@ export default function ProfissionaisScreen({
   route,
   navigation,
   filtroInicialClinica = '',
-  onVoltar,
 }) {
   const { usuario } = useAuth();
-  const voltar = onVoltar || navigation?.goBack;
   const navegarPara = tela => navigation?.navigate?.(tela);
-  useEffect(() => {
-    if (Platform.OS !== 'android' || !voltar) return;
-    const evento = BackHandler.addEventListener('hardwareBackPress', () => { voltar(); return true; });
-    return () => evento.remove();
-  }, [voltar]);
 
   const perfil = String(usuario?.perfil || usuario?.tipo || '').trim().toLowerCase();
   const paciente = perfil === 'paciente';
@@ -95,7 +87,7 @@ export default function ProfissionaisScreen({
         <AppHeader telaAtiva="Profissionais" onNavigate={navegarPara} />
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyTitle}>Esta consulta é destinada a pacientes e administradores.</Text>
-          <Button variant="secondary" onPress={voltar}>Voltar para clínicas</Button>
+          <Button variant="secondary" onPress={() => navigation?.goBack?.()}>Voltar</Button>
         </View>
       </View>
     );
@@ -111,7 +103,6 @@ export default function ProfissionaisScreen({
         nomeClinica={nome}
         idClinica={id}
         mostrarBotaoNovoProfissional={administrador}
-        onNovoProfissional={() => navegarPara('CadastroProfissional')}
         pacienteId={usuario?.id_paciente}
         podeAgendar={paciente}
       />
@@ -123,7 +114,6 @@ function ConsultaDoPaciente({
   nomeClinica,
   idClinica,
   mostrarBotaoNovoProfissional,
-  onNovoProfissional,
   pacienteId,
   podeAgendar,
 }) {

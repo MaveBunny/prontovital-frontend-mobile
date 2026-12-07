@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
 import {
   Image,
   Modal,
@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { NavigationContext, NavigationRouteContext } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../core/auth/AuthContext";
@@ -67,11 +68,19 @@ const PROFISSIONAL_MENU_ITEMS = [
 export default function AppHeader({ telaAtiva, onNavigate }) {
   const [menuAberto, setMenuAberto] = useState(false);
   const { usuario, logout } = useAuth();
+  const navigation = useContext(NavigationContext);
+  const route = useContext(NavigationRouteContext);
   const insets = useSafeAreaInsets();
-  const perfil = String(usuario?.perfil || usuario?.tipo || '').trim().toLowerCase();
-  const isAdmin = perfil === 'admin';
-  const isClinica = perfil === 'clinica';
-  const isProfissional = perfil === 'profissional';
+  const perfil = String(usuario?.perfil || usuario?.tipo || "").trim().toLowerCase();
+  const isAdmin = perfil === "admin";
+  const isClinica = perfil === "clinica";
+  const isProfissional = perfil === "profissional";
+  const rotaInicial = isClinica
+    ? "ClinicaVisaoGeral"
+    : isProfissional
+      ? "ProfissionalAgenda"
+      : "Inicio";
+  const rotaAtual = telaAtiva || route?.name || rotaInicial;
   const itensMenu = isClinica
     ? CLINICA_MENU_ITEMS
     : isProfissional
@@ -87,7 +96,25 @@ export default function AppHeader({ telaAtiva, onNavigate }) {
 
   const handleSelecionarAba = (chaveTela) => {
     setMenuAberto(false);
-    onNavigate?.(chaveTela);
+    const destino = chaveTela === "Inicio" ? rotaInicial : chaveTela;
+
+    if (destino === rotaAtual) {
+      return;
+    }
+
+    if (destino === rotaInicial && navigation?.popToTop) {
+      if (navigation.canGoBack?.()) {
+        navigation.popToTop();
+        return;
+      }
+    }
+
+    if (onNavigate) {
+      onNavigate(destino);
+      return;
+    }
+
+    navigation?.navigate?.(destino);
   };
 
   const handleSair = async () => {
@@ -102,7 +129,7 @@ export default function AppHeader({ telaAtiva, onNavigate }) {
           <TouchableOpacity
             style={styles.brandContainer}
             activeOpacity={0.7}
-            onPress={() => handleSelecionarAba("Inicio")}
+            onPress={() => handleSelecionarAba(rotaInicial)}
           >
             <Image
               source={require("../../../assets/logo.png")}
@@ -173,7 +200,7 @@ export default function AppHeader({ telaAtiva, onNavigate }) {
             {/* Lista de Abas */}
             <View style={styles.navList}>
               {itensMenu.map((item) => {
-                const ativo = telaAtiva === item.key;
+                const ativo = rotaAtual === item.key;
                 return (
                   <TouchableOpacity
                     key={item.key}
