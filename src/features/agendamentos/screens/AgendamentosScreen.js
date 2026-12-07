@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import AppHeader from "../../../shared/components/AppHeader";
 import { useAuth } from "../../../core/auth/AuthContext";
@@ -113,9 +114,14 @@ export default function AgendamentosScreen({ navigation }) {
     [usuario],
   );
 
-  useEffect(() => {
-    carregarAgendamentos();
-  }, [carregarAgendamentos]);
+  const jaCarregouRef = useRef(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      carregarAgendamentos(jaCarregouRef.current);
+      jaCarregouRef.current = true;
+    }, [carregarAgendamentos]),
+  );
 
   const onRefresh = () => {
     setAtualizando(true);

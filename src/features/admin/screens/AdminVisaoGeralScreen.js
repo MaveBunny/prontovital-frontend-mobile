@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import AppHeader from '../../../shared/components/AppHeader';
 import api from '../../../core/api/httpClient';
@@ -135,9 +136,14 @@ export default function AdminVisaoGeralScreen({ navigation }) {
     }
   }, []);
 
-  useEffect(() => {
-    carregarVisaoGeral();
-  }, [carregarVisaoGeral]);
+  const jaCarregouRef = useRef(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      carregarVisaoGeral(jaCarregouRef.current);
+      jaCarregouRef.current = true;
+    }, [carregarVisaoGeral]),
+  );
 
   const cards = [
     {

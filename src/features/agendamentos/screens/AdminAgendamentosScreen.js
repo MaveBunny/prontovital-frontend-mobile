@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -14,6 +14,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import AppHeader from '../../../shared/components/AppHeader';
 import api from '../../../core/api/httpClient';
@@ -219,9 +220,14 @@ export default function AdminAgendamentosScreen({ navigation }) {
     }
   }, []);
 
-  useEffect(() => {
-    carregarAgendamentos();
-  }, [carregarAgendamentos]);
+  const jaCarregouRef = useRef(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      carregarAgendamentos(jaCarregouRef.current);
+      jaCarregouRef.current = true;
+    }, [carregarAgendamentos]),
+  );
 
   const agendamentosFiltrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();

@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import AppHeader from "../../../shared/components/AppHeader";
 import {
@@ -176,9 +177,14 @@ export default function HistoricoTriagensScreen({ navigation }) {
     }
   }, []);
 
-  useEffect(() => {
-    carregarHistorico();
-  }, [carregarHistorico]);
+  const jaCarregouRef = useRef(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      carregarHistorico(jaCarregouRef.current);
+      jaCarregouRef.current = true;
+    }, [carregarHistorico]),
+  );
 
   const abrirDetalhe = async (triagem) => {
     const requestId = ++detalheRequestId.current;
