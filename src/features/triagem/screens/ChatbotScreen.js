@@ -34,7 +34,9 @@ function Mensagem({ item }) {
     <View
       style={[
         styles.messageRow,
-        enviadaPeloPaciente ? styles.patientMessageRow : styles.assistantMessageRow,
+        enviadaPeloPaciente
+          ? styles.patientMessageRow
+          : styles.assistantMessageRow,
       ]}
     >
       {!enviadaPeloPaciente && (
@@ -74,28 +76,31 @@ export default function ChatbotScreen({ navigation }) {
   const [erro, setErro] = useState("");
   const listaRef = useRef(null);
 
-  const iniciarOuRetomarTriagem = useCallback(async (estaAtivo = () => true) => {
-    setCarregando(true);
-    setErro("");
+  const iniciarOuRetomarTriagem = useCallback(
+    async (estaAtivo = () => true) => {
+      setCarregando(true);
+      setErro("");
 
-    try {
-      const resultado = await carregarTriagemAtiva();
-      if (!resultado?.id_triagem) {
-        throw new Error("A API não retornou uma pré-triagem válida.");
-      }
+      try {
+        const resultado = await carregarTriagemAtiva();
+        if (!resultado?.id_triagem) {
+          throw new Error("A API não retornou uma pré-triagem válida.");
+        }
 
-      if (estaAtivo()) {
-        setTriagem(resultado);
-        setMensagens(
-          Array.isArray(resultado.mensagens) ? resultado.mensagens : [],
-        );
+        if (estaAtivo()) {
+          setTriagem(resultado);
+          setMensagens(
+            Array.isArray(resultado.mensagens) ? resultado.mensagens : [],
+          );
+        }
+      } catch (error) {
+        if (estaAtivo()) setErro(obterMensagemErro(error));
+      } finally {
+        if (estaAtivo()) setCarregando(false);
       }
-    } catch (error) {
-      if (estaAtivo()) setErro(obterMensagemErro(error));
-    } finally {
-      if (estaAtivo()) setCarregando(false);
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     let ativo = true;
@@ -144,7 +149,9 @@ export default function ChatbotScreen({ navigation }) {
         mensagem,
       );
       setTriagem(resultado);
-      setMensagens(Array.isArray(resultado.mensagens) ? resultado.mensagens : []);
+      setMensagens(
+        Array.isArray(resultado.mensagens) ? resultado.mensagens : [],
+      );
       setRascunho("");
     } catch (error) {
       setErro(obterMensagemErro(error));
@@ -183,12 +190,15 @@ export default function ChatbotScreen({ navigation }) {
         ? "A conversa atual será encerrada nesta tela. O histórico será mantido e uma nova conversa será iniciada."
         : triagemEmEmergencia
           ? "Um sinal de emergência foi identificado. Procure atendimento agora; uma nova conversa não substitui atendimento médico."
-        : "Uma nova conversa será iniciada.";
+          : "Uma nova conversa será iniciada.";
 
     Alert.alert("Iniciar nova conversa?", mensagem, [
       { text: "Voltar", style: "cancel" },
       {
-        text: triagem?.status === "em_andamento" ? "Encerrar e criar nova" : "Criar nova",
+        text:
+          triagem?.status === "em_andamento"
+            ? "Encerrar e criar nova"
+            : "Criar nova",
         style: triagem?.status === "em_andamento" ? "destructive" : "default",
         onPress: iniciarNovaConversa,
       },
@@ -201,10 +211,10 @@ export default function ChatbotScreen({ navigation }) {
   const triagemCancelada = triagem?.status === "cancelada";
   const podeEnviar = Boolean(
     rascunho.trim() &&
-      triagem?.status === "em_andamento" &&
-      !enviando &&
-      !reiniciando &&
-      !triagemEmEmergencia,
+    triagem?.status === "em_andamento" &&
+    !enviando &&
+    !reiniciando &&
+    !triagemEmEmergencia,
   );
 
   return (
@@ -357,6 +367,27 @@ export default function ChatbotScreen({ navigation }) {
                         {especialidade.motivo}
                       </Text>
                     ) : null}
+
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={`Agendar consulta em ${especialidade.nome}`}
+                      onPress={() =>
+                        navigation.navigate("Profissionais", {
+                          idEspecialidade: especialidade.id_especialidade,
+                          especialidadeNome: especialidade.nome,
+                        })
+                      }
+                      style={styles.scheduleSpecialtyButton}
+                    >
+                      <Ionicons
+                        name="calendar-outline"
+                        size={16}
+                        color={colors.background}
+                      />
+                      <Text style={styles.scheduleSpecialtyButtonText}>
+                        Agendar com {especialidade.nome}
+                      </Text>
+                    </TouchableOpacity>
                   </View>
                 ))}
                 <Text style={styles.medicalNotice}>
@@ -416,7 +447,10 @@ export default function ChatbotScreen({ navigation }) {
                     ]}
                   >
                     {enviando ? (
-                      <ActivityIndicator size="small" color={colors.background} />
+                      <ActivityIndicator
+                        size="small"
+                        color={colors.background}
+                      />
                     ) : (
                       <Ionicons
                         name="send"
@@ -482,10 +516,7 @@ export default function ChatbotScreen({ navigation }) {
                   style={styles.startNewConversationButton}
                 >
                   {reiniciando ? (
-                    <ActivityIndicator
-                      size="small"
-                      color={colors.background}
-                    />
+                    <ActivityIndicator size="small" color={colors.background} />
                   ) : (
                     <>
                       <Ionicons
@@ -734,6 +765,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     marginTop: 2,
+  },
+  scheduleSpecialtyButton: {
+    marginTop: 8,
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    backgroundColor: colors.primary,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  scheduleSpecialtyButtonText: {
+    color: colors.background,
+    fontSize: 13,
+    fontWeight: "700",
   },
   medicalNotice: {
     color: colors.textMuted,
