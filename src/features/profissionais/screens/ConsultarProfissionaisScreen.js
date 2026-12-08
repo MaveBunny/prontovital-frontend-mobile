@@ -95,13 +95,17 @@ export default function ProfissionaisScreen({
 
   const nome = route?.params?.clinicaNome || filtroInicialClinica || '';
   const id = route?.params?.idClinica ?? null;
+  const idEspecialidadeInicial = route?.params?.idEspecialidade ?? null;
+  const especialidadeNomeInicial = route?.params?.especialidadeNome || '';
   return (
     <View style={styles.safeArea}>
       <AppHeader telaAtiva="Profissionais" onNavigate={navegarPara} />
       <ConsultaDoPaciente
-        key={JSON.stringify([id, nome])}
+        key={JSON.stringify([id, nome, idEspecialidadeInicial])}
         nomeClinica={nome}
         idClinica={id}
+        idEspecialidadeInicial={idEspecialidadeInicial}
+        especialidadeNomeInicial={especialidadeNomeInicial}
         mostrarBotaoNovoProfissional={administrador}
         pacienteId={usuario?.id_paciente}
         podeAgendar={paciente}
@@ -113,6 +117,8 @@ export default function ProfissionaisScreen({
 function ConsultaDoPaciente({
   nomeClinica,
   idClinica,
+  idEspecialidadeInicial = null,
+  especialidadeNomeInicial = '',
   mostrarBotaoNovoProfissional,
   pacienteId,
   podeAgendar,
@@ -121,7 +127,7 @@ function ConsultaDoPaciente({
   const [profissionalSelecionado, setProfissionalSelecionado] = useState(null);
   const [termoBusca, setTermoBusca] = useState('');
   const [dropdownEspecialidadeAberto, setDropdownEspecialidadeAberto] = useState(false);
-  const [filtros, setFiltros] = useState({ busca: '', idEspecialidade: null, atualizar: false });
+  const [filtros, setFiltros] = useState({ busca: '', idEspecialidade: idEspecialidadeInicial, atualizar: false });
 
   const [modalNovoProfAberto, setModalNovoProfAberto] = useState(false);
   const [clinicasDisponiveis, setClinicasDisponiveis] = useState([]);
@@ -271,6 +277,7 @@ function ConsultaDoPaciente({
   const especialidadeSelecionada = filtros.idEspecialidade == null
     ? 'Todas as especialidades'
     : catalogo.dados.find(e => String(e.id_especialidade) === String(filtros.idEspecialidade))?.nome
+      || especialidadeNomeInicial
       || 'Especialidade selecionada';
 
   const renderCardProfissional = ({ item }) => {
