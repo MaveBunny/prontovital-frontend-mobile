@@ -95,13 +95,17 @@ export default function ProfissionaisScreen({
 
   const nome = route?.params?.clinicaNome || filtroInicialClinica || '';
   const id = route?.params?.idClinica ?? null;
+  const idEspecialidadeInicial = route?.params?.idEspecialidade ?? null;
+  const especialidadeNomeInicial = route?.params?.especialidadeNome || '';
   return (
     <View style={styles.safeArea}>
       <AppHeader telaAtiva="Profissionais" onNavigate={navegarPara} />
       <ConsultaDoPaciente
-        key={JSON.stringify([id, nome])}
+        key={JSON.stringify([id, nome, idEspecialidadeInicial])}
         nomeClinica={nome}
         idClinica={id}
+        idEspecialidadeInicial={idEspecialidadeInicial}
+        especialidadeNomeInicial={especialidadeNomeInicial}
         mostrarBotaoNovoProfissional={administrador}
         pacienteId={usuario?.id_paciente}
         podeAgendar={paciente}
@@ -113,6 +117,8 @@ export default function ProfissionaisScreen({
 function ConsultaDoPaciente({
   nomeClinica,
   idClinica,
+  idEspecialidadeInicial = null,
+  especialidadeNomeInicial = '',
   mostrarBotaoNovoProfissional,
   pacienteId,
   podeAgendar,
@@ -121,7 +127,7 @@ function ConsultaDoPaciente({
   const [profissionalSelecionado, setProfissionalSelecionado] = useState(null);
   const [termoBusca, setTermoBusca] = useState('');
   const [dropdownEspecialidadeAberto, setDropdownEspecialidadeAberto] = useState(false);
-  const [filtros, setFiltros] = useState({ busca: '', idEspecialidade: null, atualizar: false });
+  const [filtros, setFiltros] = useState({ busca: '', idEspecialidade: idEspecialidadeInicial, atualizar: false });
 
   const [modalNovoProfAberto, setModalNovoProfAberto] = useState(false);
   const [clinicasDisponiveis, setClinicasDisponiveis] = useState([]);
@@ -271,6 +277,7 @@ function ConsultaDoPaciente({
   const especialidadeSelecionada = filtros.idEspecialidade == null
     ? 'Todas as especialidades'
     : catalogo.dados.find(e => String(e.id_especialidade) === String(filtros.idEspecialidade))?.nome
+      || especialidadeNomeInicial
       || 'Especialidade selecionada';
 
   const renderCardProfissional = ({ item }) => {
@@ -632,41 +639,176 @@ function ConsultaDoPaciente({
 
                 <Text style={styles.vincularFieldLabel}>CLÍNICA VINCULADA</Text>
                 <TouchableOpacity
-                  style={styles.vincularSelectTrigger}
+                  style={[
+                    styles.vincularSelectTrigger,
+                    seletorFormAtivo === 'clinica' &&
+                      styles.vincularSelectTriggerOpen,
+                  ]}
                   onPress={() => {
                     Keyboard.dismiss();
-                    setSeletorFormAtivo('clinica');
+                    setSeletorFormAtivo((atual) =>
+                      atual === 'clinica' ? null : 'clinica'
+                    );
                   }}
                 >
                   <Text style={styles.vincularSelectText} numberOfLines={1}>
                     {nomeClinicaSelecionadaForm}
                   </Text>
                   <Feather
-                    name="chevron-down"
+                    name={
+                      seletorFormAtivo === 'clinica'
+                        ? 'chevron-up'
+                        : 'chevron-down'
+                    }
                     size={18}
-                    color={colors.textMuted}
+                    color={
+                      seletorFormAtivo === 'clinica'
+                        ? colors.primary
+                        : colors.textMuted
+                    }
                   />
                 </TouchableOpacity>
+                {seletorFormAtivo === 'clinica' ? (
+                  <View style={styles.vincularDropdownBox}>
+                    <ScrollView
+                      nestedScrollEnabled
+                      keyboardShouldPersistTaps="handled"
+                      style={styles.vincularDropdownScroll}
+                    >
+                      {clinicasDisponiveis.length === 0 ? (
+                        <Text style={styles.vincularDropdownEmpty}>
+                          Nenhuma clínica disponível.
+                        </Text>
+                      ) : (
+                        clinicasDisponiveis.map((c) => {
+                          const id = String(c.id_clinica);
+                          const selecionada =
+                            String(formProf.id_clinica) === id;
+                          return (
+                            <TouchableOpacity
+                              key={id}
+                              onPress={() => {
+                                setFormProf((p) => ({ ...p, id_clinica: id }));
+                                setSeletorFormAtivo(null);
+                              }}
+                              style={[
+                                styles.vincularDropdownItem,
+                                selecionada &&
+                                  styles.vincularDropdownItemSelected,
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.vincularDropdownItemText,
+                                  selecionada &&
+                                    styles.vincularDropdownItemTextSelected,
+                                ]}
+                              >
+                                {c.nome}
+                              </Text>
+                              {selecionada ? (
+                                <Feather
+                                  name="check"
+                                  size={16}
+                                  color={colors.primary}
+                                />
+                              ) : null}
+                            </TouchableOpacity>
+                          );
+                        })
+                      )}
+                    </ScrollView>
+                  </View>
+                ) : null}
 
                 <Text style={styles.vincularFieldLabel}>
                   ESPECIALIDADE DO MÉDICO
                 </Text>
                 <TouchableOpacity
-                  style={styles.vincularSelectTrigger}
+                  style={[
+                    styles.vincularSelectTrigger,
+                    seletorFormAtivo === 'especialidade' &&
+                      styles.vincularSelectTriggerOpen,
+                  ]}
                   onPress={() => {
                     Keyboard.dismiss();
-                    setSeletorFormAtivo('especialidade');
+                    setSeletorFormAtivo((atual) =>
+                      atual === 'especialidade' ? null : 'especialidade'
+                    );
                   }}
                 >
                   <Text style={styles.vincularSelectText} numberOfLines={1}>
                     {nomeEspecialidadeSelecionadaForm}
                   </Text>
                   <Feather
-                    name="chevron-down"
+                    name={
+                      seletorFormAtivo === 'especialidade'
+                        ? 'chevron-up'
+                        : 'chevron-down'
+                    }
                     size={18}
-                    color={colors.textMuted}
+                    color={
+                      seletorFormAtivo === 'especialidade'
+                        ? colors.primary
+                        : colors.textMuted
+                    }
                   />
                 </TouchableOpacity>
+                {seletorFormAtivo === 'especialidade' ? (
+                  <View style={styles.vincularDropdownBox}>
+                    <ScrollView
+                      nestedScrollEnabled
+                      keyboardShouldPersistTaps="handled"
+                      style={styles.vincularDropdownScroll}
+                    >
+                      {catalogo.dados.length === 0 ? (
+                        <Text style={styles.vincularDropdownEmpty}>
+                          Nenhuma especialidade disponível.
+                        </Text>
+                      ) : (
+                        catalogo.dados.map((e) => {
+                          const id = String(e.id_especialidade);
+                          const selecionada =
+                            String(formProf.id_especialidade) === id;
+                          return (
+                            <TouchableOpacity
+                              key={id}
+                              onPress={() => {
+                                setFormProf((p) => ({
+                                  ...p,
+                                  id_especialidade: id,
+                                }));
+                                setSeletorFormAtivo(null);
+                              }}
+                              style={[
+                                styles.vincularDropdownItem,
+                                selecionada &&
+                                  styles.vincularDropdownItemSelected,
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.vincularDropdownItemText,
+                                  selecionada &&
+                                    styles.vincularDropdownItemTextSelected,
+                                ]}
+                              >
+                                {e.nome}
+                              </Text>
+                              {selecionada ? (
+                                <Feather
+                                  name="check"
+                                  size={16}
+                                  color={colors.primary}
+                                />
+                              ) : null}
+                            </TouchableOpacity>
+                          );
+                        })
+                      )}
+                    </ScrollView>
+                  </View>
+                ) : null}
 
                 <View style={styles.vincularFooterRow}>
                   <TouchableOpacity
@@ -691,87 +833,6 @@ function ConsultaDoPaciente({
                 </View>
               </ScrollView>
             </View>
-
-            {/* Overlay interno para selecionar Clínica ou Especialidade (evita 2 Modals simultâneos) */}
-            {seletorFormAtivo ? (
-              <View style={styles.inlinePickerOverlay}>
-                <Pressable
-                  style={StyleSheet.absoluteFill}
-                  onPress={() => setSeletorFormAtivo(null)}
-                />
-                <View style={styles.dropdownPanel}>
-                  <View style={styles.dropdownHeader}>
-                    <Text style={styles.dropdownTitle}>
-                      {seletorFormAtivo === 'clinica'
-                        ? 'Selecione a Clínica Vinculada'
-                        : 'Selecione a Especialidade do Médico'}
-                    </Text>
-                    <TouchableOpacity
-                      onPress={() => setSeletorFormAtivo(null)}
-                      style={styles.dropdownClose}
-                    >
-                      <Feather name="x" size={22} color={colors.textMuted} />
-                    </TouchableOpacity>
-                  </View>
-                  <FlatList
-                    data={
-                      seletorFormAtivo === 'clinica'
-                        ? clinicasDisponiveis.map((c) => ({
-                            id: String(c.id_clinica),
-                            nome: c.nome,
-                          }))
-                        : catalogo.dados.map((e) => ({
-                            id: String(e.id_especialidade),
-                            nome: e.nome,
-                          }))
-                    }
-                    keyExtractor={(item) => item.id}
-                    keyboardShouldPersistTaps="handled"
-                    renderItem={({ item }) => {
-                      const selecionada =
-                        seletorFormAtivo === 'clinica'
-                          ? String(formProf.id_clinica) === item.id
-                          : String(formProf.id_especialidade) === item.id;
-                      return (
-                        <TouchableOpacity
-                          onPress={() => {
-                            if (seletorFormAtivo === 'clinica') {
-                              setFormProf((p) => ({ ...p, id_clinica: item.id }));
-                            } else {
-                              setFormProf((p) => ({
-                                ...p,
-                                id_especialidade: item.id,
-                              }));
-                            }
-                            setSeletorFormAtivo(null);
-                          }}
-                          style={[
-                            styles.dropdownOption,
-                            selecionada && styles.dropdownOptionSelected,
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.dropdownOptionText,
-                              selecionada && styles.dropdownOptionTextSelected,
-                            ]}
-                          >
-                            {item.nome}
-                          </Text>
-                          {selecionada ? (
-                            <Feather
-                              name="check"
-                              size={18}
-                              color={colors.primary}
-                            />
-                          ) : null}
-                        </TouchableOpacity>
-                      );
-                    }}
-                  />
-                </View>
-              </View>
-            ) : null}
           </KeyboardAvoidingView>
         </Modal>
       ) : null}
@@ -894,13 +955,52 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     backgroundColor: 'rgba(15, 23, 42, 0.45)',
   },
-  inlinePickerOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
-    zIndex: 20,
-    elevation: 20,
+  vincularSelectTriggerOpen: {
+    borderColor: '#2563EB',
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+  },
+  vincularDropdownBox: {
+    borderWidth: 1,
+    borderTopWidth: 0,
+    borderColor: '#2563EB',
+    borderBottomLeftRadius: 10,
+    borderBottomRightRadius: 10,
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+    marginBottom: 4,
+  },
+  vincularDropdownScroll: {
+    maxHeight: 190,
+  },
+  vincularDropdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+    gap: 8,
+  },
+  vincularDropdownItemSelected: {
+    backgroundColor: '#EFF6FF',
+  },
+  vincularDropdownItemText: {
+    flex: 1,
+    fontSize: 13,
+    color: '#1E293B',
+  },
+  vincularDropdownItemTextSelected: {
+    fontWeight: '700',
+    color: '#2563EB',
+  },
+  vincularDropdownEmpty: {
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    fontSize: 13,
+    color: '#64748B',
+    textAlign: 'center',
   },
   dropdownPanel: {
     maxHeight: '75%',

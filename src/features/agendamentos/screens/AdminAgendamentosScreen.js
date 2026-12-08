@@ -20,7 +20,23 @@ import { Ionicons } from '@expo/vector-icons';
 import AppHeader from '../../../shared/components/AppHeader';
 import api from '../../../core/api/httpClient';
 import { colors } from '../../../shared/theme/colors';
-import { mascaraData } from '../../../shared/utils/masks';
+
+const MESES_PT = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+];
+
+const DIAS_SEMANA_PT = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
 const STATUS_OPTIONS = [
   'Todos os status',
@@ -85,6 +101,37 @@ function getAmanhaBr() {
   return `${dia}/${mes}/${ano}`;
 }
 
+function gerarDiasDoMes(ano, mes) {
+  const hoje = new Date();
+  const hojeInicio = new Date(
+    hoje.getFullYear(),
+    hoje.getMonth(),
+    hoje.getDate()
+  );
+  const primeiroDiaSemana = new Date(ano, mes, 1).getDay();
+  const totalDias = new Date(ano, mes + 1, 0).getDate();
+  const celulas = [];
+
+  for (let i = 0; i < primeiroDiaSemana; i += 1) {
+    celulas.push(null);
+  }
+  for (let dia = 1; dia <= totalDias; dia += 1) {
+    const dataObj = new Date(ano, mes, dia);
+    const diaStr = String(dia).padStart(2, '0');
+    const mesStr = String(mes + 1).padStart(2, '0');
+    celulas.push({
+      dia,
+      dataBr: `${diaStr}/${mesStr}/${ano}`,
+      dataIso: `${ano}-${mesStr}-${diaStr}`,
+      passado: dataObj < hojeInicio,
+    });
+  }
+  while (celulas.length % 7 !== 0) {
+    celulas.push(null);
+  }
+  return celulas;
+}
+
 function getStatusBadge(status) {
   const st = String(status || '').trim().toLowerCase();
   if (st === 'cancelado') {
@@ -138,6 +185,11 @@ export default function AdminAgendamentosScreen({ navigation }) {
   const [salvandoNovo, setSalvandoNovo] = useState(false);
   const [erroNovo, setErroNovo] = useState('');
   const [seletorAtivo, setSeletorAtivo] = useState(null);
+  const [mesCalendario, setMesCalendario] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return { ano: d.getFullYear(), mes: d.getMonth() };
+  });
 
   const [formNovo, setFormNovo] = useState({
     id_paciente: '',
@@ -356,14 +408,23 @@ export default function AdminAgendamentosScreen({ navigation }) {
     }
   };
 
-  const handleAlterarDataBr = (texto) => {
-    const mascarada = mascaraData(texto);
-    setFormNovo((prev) => ({ ...prev, dataBr: mascarada }));
-    if (mascarada.length === 10 && formNovo.id_profissional) {
-      const iso = brParaIso(mascarada);
-      if (iso) {
-        carregarDisponibilidade(formNovo.id_profissional, iso);
-      }
+  const diasCalendario = useMemo(
+    () => gerarDiasDoMes(mesCalendario.ano, mesCalendario.mes),
+    [mesCalendario.ano, mesCalendario.mes]
+  );
+
+  const alterarMesCalendario = (delta) => {
+    setMesCalendario((atual) => {
+      const novaData = new Date(atual.ano, atual.mes + delta, 1);
+      return { ano: novaData.getFullYear(), mes: novaData.getMonth() };
+    });
+  };
+
+  const handleSelecionarDataCalendario = (dataBr, dataIso) => {
+    setFormNovo((prev) => ({ ...prev, dataBr }));
+    setSeletorAtivo(null);
+    if (formNovo.id_profissional && dataIso) {
+      carregarDisponibilidade(formNovo.id_profissional, dataIso);
     }
   };
 
@@ -877,77 +938,285 @@ export default function AdminAgendamentosScreen({ navigation }) {
 
                   <Text style={styles.fieldLabel}>PACIENTE</Text>
                   <TouchableOpacity
-                    style={styles.selectField}
+                    style={[
+                      styles.selectField,
+                      seletorAtivo === 'paciente' && styles.selectFieldOpen,
+                    ]}
                     onPress={() => {
                       Keyboard.dismiss();
-                      setSeletorAtivo('paciente');
+                      setSeletorAtivo((atual) =>
+                        atual === 'paciente' ? null : 'paciente'
+                      );
                     }}
                   >
                     <Text style={styles.selectFieldText} numberOfLines={1}>
                       {pacienteSelecionadoLabel}
                     </Text>
                     <Ionicons
-                      name="chevron-down"
+                      name={
+                        seletorAtivo === 'paciente'
+                          ? 'chevron-up'
+                          : 'chevron-down'
+                      }
                       size={18}
-                      color={colors.textMuted}
+                      color={
+                        seletorAtivo === 'paciente'
+                          ? colors.primary
+                          : colors.textMuted
+                      }
                     />
                   </TouchableOpacity>
+                  {seletorAtivo === 'paciente' ? (
+                    <View style={styles.inlineDropdownBox}>
+                      <ScrollView
+                        nestedScrollEnabled
+                        keyboardShouldPersistTaps="handled"
+                        style={styles.inlineDropdownScroll}
+                      >
+                        {opcoesSeletorModal.length === 0 ? (
+                          <Text style={styles.inlineDropdownEmpty}>
+                            Nenhum paciente disponível.
+                          </Text>
+                        ) : (
+                          opcoesSeletorModal.map((item) => {
+                            const selecionado =
+                              String(formNovo.id_paciente) === item.value;
+                            return (
+                              <TouchableOpacity
+                                key={item.value}
+                                style={[
+                                  styles.inlineDropdownItem,
+                                  selecionado &&
+                                    styles.inlineDropdownItemSelected,
+                                ]}
+                                onPress={() =>
+                                  handleSelecionarOpcaoModal(item.value)
+                                }
+                              >
+                                <Text
+                                  style={[
+                                    styles.inlineDropdownItemText,
+                                    selecionado &&
+                                      styles.inlineDropdownItemTextSelected,
+                                  ]}
+                                >
+                                  {item.label}
+                                </Text>
+                                {selecionado ? (
+                                  <Ionicons
+                                    name="checkmark"
+                                    size={16}
+                                    color={colors.primary}
+                                  />
+                                ) : null}
+                              </TouchableOpacity>
+                            );
+                          })
+                        )}
+                      </ScrollView>
+                    </View>
+                  ) : null}
 
                   <Text style={styles.fieldLabel}>PROFISSIONAL DE SAÚDE</Text>
                   <TouchableOpacity
-                    style={styles.selectField}
+                    style={[
+                      styles.selectField,
+                      seletorAtivo === 'profissional' && styles.selectFieldOpen,
+                    ]}
                     onPress={() => {
                       Keyboard.dismiss();
-                      setSeletorAtivo('profissional');
+                      setSeletorAtivo((atual) =>
+                        atual === 'profissional' ? null : 'profissional'
+                      );
                     }}
                   >
                     <Text style={styles.selectFieldText} numberOfLines={1}>
                       {profissionalSelecionadoLabel}
                     </Text>
                     <Ionicons
-                      name="chevron-down"
+                      name={
+                        seletorAtivo === 'profissional'
+                          ? 'chevron-up'
+                          : 'chevron-down'
+                      }
                       size={18}
-                      color={colors.textMuted}
+                      color={
+                        seletorAtivo === 'profissional'
+                          ? colors.primary
+                          : colors.textMuted
+                      }
                     />
                   </TouchableOpacity>
+                  {seletorAtivo === 'profissional' ? (
+                    <View style={styles.inlineDropdownBox}>
+                      <ScrollView
+                        nestedScrollEnabled
+                        keyboardShouldPersistTaps="handled"
+                        style={styles.inlineDropdownScroll}
+                      >
+                        {opcoesSeletorModal.length === 0 ? (
+                          <Text style={styles.inlineDropdownEmpty}>
+                            Nenhum profissional disponível.
+                          </Text>
+                        ) : (
+                          opcoesSeletorModal.map((item) => {
+                            const selecionado =
+                              String(formNovo.id_profissional) === item.value;
+                            return (
+                              <TouchableOpacity
+                                key={item.value}
+                                style={[
+                                  styles.inlineDropdownItem,
+                                  selecionado &&
+                                    styles.inlineDropdownItemSelected,
+                                ]}
+                                onPress={() =>
+                                  handleSelecionarOpcaoModal(item.value)
+                                }
+                              >
+                                <Text
+                                  style={[
+                                    styles.inlineDropdownItemText,
+                                    selecionado &&
+                                      styles.inlineDropdownItemTextSelected,
+                                  ]}
+                                >
+                                  {item.label}
+                                </Text>
+                                {selecionado ? (
+                                  <Ionicons
+                                    name="checkmark"
+                                    size={16}
+                                    color={colors.primary}
+                                  />
+                                ) : null}
+                              </TouchableOpacity>
+                            );
+                          })
+                        )}
+                      </ScrollView>
+                    </View>
+                  ) : null}
 
                   <Text style={styles.fieldLabel}>CLÍNICA DO ATENDIMENTO</Text>
                   <TouchableOpacity
-                    style={styles.selectField}
+                    style={[
+                      styles.selectField,
+                      seletorAtivo === 'clinica' && styles.selectFieldOpen,
+                    ]}
                     onPress={() => {
                       Keyboard.dismiss();
-                      setSeletorAtivo('clinica');
+                      setSeletorAtivo((atual) =>
+                        atual === 'clinica' ? null : 'clinica'
+                      );
                     }}
                   >
                     <Text style={styles.selectFieldText} numberOfLines={1}>
                       {clinicaSelecionadaLabel}
                     </Text>
                     <Ionicons
-                      name="chevron-down"
+                      name={
+                        seletorAtivo === 'clinica'
+                          ? 'chevron-up'
+                          : 'chevron-down'
+                      }
                       size={18}
-                      color={colors.textMuted}
+                      color={
+                        seletorAtivo === 'clinica'
+                          ? colors.primary
+                          : colors.textMuted
+                      }
                     />
                   </TouchableOpacity>
+                  {seletorAtivo === 'clinica' ? (
+                    <View style={styles.inlineDropdownBox}>
+                      <ScrollView
+                        nestedScrollEnabled
+                        keyboardShouldPersistTaps="handled"
+                        style={styles.inlineDropdownScroll}
+                      >
+                        {opcoesSeletorModal.length === 0 ? (
+                          <Text style={styles.inlineDropdownEmpty}>
+                            Nenhuma clínica disponível.
+                          </Text>
+                        ) : (
+                          opcoesSeletorModal.map((item) => {
+                            const selecionado =
+                              String(formNovo.id_clinica) === item.value;
+                            return (
+                              <TouchableOpacity
+                                key={item.value}
+                                style={[
+                                  styles.inlineDropdownItem,
+                                  selecionado &&
+                                    styles.inlineDropdownItemSelected,
+                                ]}
+                                onPress={() =>
+                                  handleSelecionarOpcaoModal(item.value)
+                                }
+                              >
+                                <Text
+                                  style={[
+                                    styles.inlineDropdownItemText,
+                                    selecionado &&
+                                      styles.inlineDropdownItemTextSelected,
+                                  ]}
+                                >
+                                  {item.label}
+                                </Text>
+                                {selecionado ? (
+                                  <Ionicons
+                                    name="checkmark"
+                                    size={16}
+                                    color={colors.primary}
+                                  />
+                                ) : null}
+                              </TouchableOpacity>
+                            );
+                          })
+                        )}
+                      </ScrollView>
+                    </View>
+                  ) : null}
 
                   <View style={styles.twoColRow}>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.fieldLabel}>DATA DA CONSULTA</Text>
-                      <View style={styles.dateInputBox}>
-                        <TextInput
-                          style={styles.dateTextInput}
-                          value={formNovo.dataBr}
-                          onChangeText={handleAlterarDataBr}
-                          placeholder="DD/MM/AAAA"
-                          placeholderTextColor={colors.textPlaceholder}
-                          keyboardType="number-pad"
-                          maxLength={10}
-                        />
+                      <TouchableOpacity
+                        style={[
+                          styles.dateInputBox,
+                          seletorAtivo === 'data' && styles.dateInputBoxOpen,
+                        ]}
+                        onPress={() => {
+                          Keyboard.dismiss();
+                          if (seletorAtivo !== 'data' && formNovo.dataBr) {
+                            const partes = formNovo.dataBr.split('/');
+                            if (partes.length === 3) {
+                              const mesNum = Number(partes[1]) - 1;
+                              const anoNum = Number(partes[2]);
+                              if (!Number.isNaN(mesNum) && !Number.isNaN(anoNum)) {
+                                setMesCalendario({ ano: anoNum, mes: mesNum });
+                              }
+                            }
+                          }
+                          setSeletorAtivo((atual) =>
+                            atual === 'data' ? null : 'data'
+                          );
+                        }}
+                      >
+                        <Text style={styles.selectFieldText} numberOfLines={1}>
+                          {formNovo.dataBr || 'Selecione'}
+                        </Text>
                         <Ionicons
                           name="calendar-outline"
                           size={16}
-                          color={colors.textMuted}
+                          color={
+                            seletorAtivo === 'data'
+                              ? colors.primary
+                              : colors.textMuted
+                          }
                         />
-                      </View>
+                      </TouchableOpacity>
                     </View>
 
                     <View style={{ flex: 1 }}>
@@ -955,23 +1224,163 @@ export default function AdminAgendamentosScreen({ navigation }) {
                         HORÁRIO {carregandoHorarios ? '(...)' : ''}
                       </Text>
                       <TouchableOpacity
-                        style={styles.selectField}
+                        style={[
+                          styles.selectField,
+                          seletorAtivo === 'horario' && styles.selectFieldOpen,
+                        ]}
                         onPress={() => {
                           Keyboard.dismiss();
-                          setSeletorAtivo('horario');
+                          setSeletorAtivo((atual) =>
+                            atual === 'horario' ? null : 'horario'
+                          );
                         }}
                       >
                         <Text style={styles.selectFieldText}>
                           {formNovo.horario_agendamento}
                         </Text>
                         <Ionicons
-                          name="chevron-down"
+                          name={
+                            seletorAtivo === 'horario'
+                              ? 'chevron-up'
+                              : 'chevron-down'
+                          }
                           size={18}
-                          color={colors.textMuted}
+                          color={
+                            seletorAtivo === 'horario'
+                              ? colors.primary
+                              : colors.textMuted
+                          }
                         />
                       </TouchableOpacity>
+                      {seletorAtivo === 'horario' ? (
+                        <View style={styles.inlineDropdownBox}>
+                          <ScrollView
+                            nestedScrollEnabled
+                            keyboardShouldPersistTaps="handled"
+                            style={styles.inlineDropdownScroll}
+                          >
+                            {opcoesSeletorModal.map((item) => {
+                              const selecionado =
+                                String(formNovo.horario_agendamento) ===
+                                item.value;
+                              return (
+                                <TouchableOpacity
+                                  key={item.value}
+                                  style={[
+                                    styles.inlineDropdownItem,
+                                    selecionado &&
+                                      styles.inlineDropdownItemSelected,
+                                  ]}
+                                  onPress={() =>
+                                    handleSelecionarOpcaoModal(item.value)
+                                  }
+                                >
+                                  <Text
+                                    style={[
+                                      styles.inlineDropdownItemText,
+                                      selecionado &&
+                                        styles.inlineDropdownItemTextSelected,
+                                    ]}
+                                  >
+                                    {item.label}
+                                  </Text>
+                                  {selecionado ? (
+                                    <Ionicons
+                                      name="checkmark"
+                                      size={16}
+                                      color={colors.primary}
+                                    />
+                                  ) : null}
+                                </TouchableOpacity>
+                              );
+                            })}
+                          </ScrollView>
+                        </View>
+                      ) : null}
                     </View>
                   </View>
+                  {seletorAtivo === 'data' ? (
+                    <View style={styles.calendarBox}>
+                      <View style={styles.calendarHeader}>
+                        <TouchableOpacity
+                          style={styles.calendarNavBtn}
+                          onPress={() => alterarMesCalendario(-1)}
+                        >
+                          <Ionicons
+                            name="chevron-back"
+                            size={18}
+                            color={colors.textPrimary}
+                          />
+                        </TouchableOpacity>
+                        <Text style={styles.calendarMonthTitle}>
+                          {MESES_PT[mesCalendario.mes]} de {mesCalendario.ano}
+                        </Text>
+                        <TouchableOpacity
+                          style={styles.calendarNavBtn}
+                          onPress={() => alterarMesCalendario(1)}
+                        >
+                          <Ionicons
+                            name="chevron-forward"
+                            size={18}
+                            color={colors.textPrimary}
+                          />
+                        </TouchableOpacity>
+                      </View>
+
+                      <View style={styles.calendarWeekRow}>
+                        {DIAS_SEMANA_PT.map((diaSemana, idx) => (
+                          <Text
+                            key={`${diaSemana}-${idx}`}
+                            style={styles.calendarWeekLabel}
+                          >
+                            {diaSemana}
+                          </Text>
+                        ))}
+                      </View>
+
+                      <View style={styles.calendarGrid}>
+                        {diasCalendario.map((celula, idx) => {
+                          if (!celula) {
+                            return (
+                              <View
+                                key={`vazio-${idx}`}
+                                style={styles.calendarDayCell}
+                              />
+                            );
+                          }
+                          const selecionado = formNovo.dataBr === celula.dataBr;
+                          return (
+                            <TouchableOpacity
+                              key={celula.dataIso}
+                              disabled={celula.passado}
+                              style={[
+                                styles.calendarDayCell,
+                                selecionado && styles.calendarDaySelected,
+                                celula.passado && styles.calendarDayDisabled,
+                              ]}
+                              onPress={() =>
+                                handleSelecionarDataCalendario(
+                                  celula.dataBr,
+                                  celula.dataIso
+                                )
+                              }
+                            >
+                              <Text
+                                style={[
+                                  styles.calendarDayText,
+                                  selecionado && styles.calendarDayTextSelected,
+                                  celula.passado &&
+                                    styles.calendarDayTextDisabled,
+                                ]}
+                              >
+                                {celula.dia}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  ) : null}
 
                   <Text style={styles.fieldLabel}>OBSERVAÇÕES CLÍNICAS</Text>
                   <TextInput
@@ -1015,52 +1424,6 @@ export default function AdminAgendamentosScreen({ navigation }) {
                 </ScrollView>
               )}
             </View>
-
-            {/* Overlay interno para seleção (evita 2 Modals simultâneos no iOS/Android) */}
-            {seletorAtivo ? (
-              <View style={styles.inlinePickerOverlay}>
-                <Pressable
-                  style={StyleSheet.absoluteFill}
-                  onPress={() => setSeletorAtivo(null)}
-                />
-                <View style={styles.pickerSheetLarge}>
-                  <View style={styles.pickerHeaderRow}>
-                    <Text style={styles.pickerTitle}>
-                      {seletorAtivo === 'paciente' && 'Selecione o Paciente'}
-                      {seletorAtivo === 'profissional' &&
-                        'Selecione o Profissional'}
-                      {seletorAtivo === 'clinica' && 'Selecione a Clínica'}
-                      {seletorAtivo === 'horario' && 'Selecione o Horário'}
-                    </Text>
-                    <TouchableOpacity onPress={() => setSeletorAtivo(null)}>
-                      <Ionicons
-                        name="close"
-                        size={22}
-                        color={colors.textMuted}
-                      />
-                    </TouchableOpacity>
-                  </View>
-                  <FlatList
-                    data={opcoesSeletorModal}
-                    keyExtractor={(item) => item.value}
-                    keyboardShouldPersistTaps="handled"
-                    ListEmptyComponent={
-                      <Text style={styles.emptyText}>
-                        Nenhuma opção disponível.
-                      </Text>
-                    }
-                    renderItem={({ item }) => (
-                      <TouchableOpacity
-                        style={styles.pickerItem}
-                        onPress={() => handleSelecionarOpcaoModal(item.value)}
-                      >
-                        <Text style={styles.pickerItemText}>{item.label}</Text>
-                      </TouchableOpacity>
-                    )}
-                  />
-                </View>
-              </View>
-            ) : null}
           </KeyboardAvoidingView>
         </Modal>
       ) : null}
@@ -1270,14 +1633,52 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 16,
   },
-  inlinePickerOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+  selectFieldOpen: {
+    borderColor: colors.primary,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+  },
+  inlineDropdownBox: {
+    borderWidth: 1,
+    borderTopWidth: 0,
+    borderColor: colors.primary,
+    borderBottomLeftRadius: 10,
+    borderBottomRightRadius: 10,
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+    marginBottom: 4,
+  },
+  inlineDropdownScroll: {
+    maxHeight: 190,
+  },
+  inlineDropdownItem: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    padding: 16,
-    zIndex: 20,
-    elevation: 20,
+    justifyContent: 'space-between',
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+    gap: 8,
+  },
+  inlineDropdownItemSelected: {
+    backgroundColor: colors.primarySoft,
+  },
+  inlineDropdownItemText: {
+    flex: 1,
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  inlineDropdownItemTextSelected: {
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  inlineDropdownEmpty: {
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    fontSize: 13,
+    color: colors.textMuted,
+    textAlign: 'center',
   },
   pickerSheet: {
     width: '100%',
@@ -1453,6 +1854,7 @@ const styles = StyleSheet.create({
   },
   twoColRow: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
     gap: 12,
   },
   dateInputBox: {
@@ -1466,11 +1868,76 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 46,
   },
-  dateTextInput: {
-    flex: 1,
+  dateInputBoxOpen: {
+    borderColor: colors.primary,
+  },
+  calendarBox: {
+    marginTop: 8,
+    marginBottom: 4,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    backgroundColor: '#FFFFFF',
+  },
+  calendarHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  calendarNavBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  calendarMonthTitle: {
     fontSize: 14,
+    fontWeight: '700',
     color: colors.textPrimary,
-    paddingVertical: 0,
+  },
+  calendarWeekRow: {
+    flexDirection: 'row',
+    marginBottom: 6,
+  },
+  calendarWeekLabel: {
+    width: '14.285%',
+    textAlign: 'center',
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textMuted,
+  },
+  calendarGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  calendarDayCell: {
+    width: '14.285%',
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+  },
+  calendarDaySelected: {
+    backgroundColor: colors.primary,
+  },
+  calendarDayDisabled: {
+    opacity: 0.35,
+  },
+  calendarDayText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  calendarDayTextSelected: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  calendarDayTextDisabled: {
+    color: colors.textPlaceholder,
   },
   textareaField: {
     backgroundColor: colors.surface,
